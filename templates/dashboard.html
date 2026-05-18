@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise AI Assistant | Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css?v=14">
+    <script src="https://unpkg.com/feather-icons"></script>
+    <style>
+        .sidebar {
+            height: calc(100vh - 48px) !important;
+            min-height: 0 !important;
+            display: flex !important;
+            flex-direction: column !important;
+            overflow-y: auto !important;
+            padding-right: 8px !important;
+        }
+        .sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .sidebar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .sidebar::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.35);
+            border-radius: 10px;
+        }
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.65);
+        }
+        .sidebar-top {
+            display: flex !important;
+            flex-direction: column !important;
+            margin-bottom: 20px !important;
+        }
+        .nav-menu {
+            display: flex !important;
+            flex-direction: column !important;
+        }
+        .sidebar-section {
+            padding-right: 4px !important;
+        }
+        
+        /* Switch toggle styling */
+        .switch-toggle input:checked + .slider-toggle {
+            background-color: #6366f1 !important;
+        }
+        .switch-toggle .slider-toggle::before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        .switch-toggle input:checked + .slider-toggle::before {
+            transform: translateX(20px);
+        }
+        
+        /* Premium voice speaking glow */
+        .bot-message.speaking-active {
+            box-shadow: 0 0 25px rgba(99, 102, 241, 0.45), inset 0 0 10px rgba(99, 102, 241, 0.25) !important;
+            border-color: rgba(99, 102, 241, 0.45) !important;
+            transition: all 0.3s ease;
+        }
+        
+        /* Animated wave bar visualizer */
+        @keyframes wave-pulse {
+            0%, 100% { height: 10px; opacity: 0.4; }
+            50% { height: 45px; opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+
+        <!-- Sidebar -->
+        <div class="sidebar">
+
+            <div class="sidebar-top">
+                <div class="brand">
+                    <div class="brand-icon">
+                        <i data-feather="cpu"></i>
+                    </div>
+                    <div class="brand-text">
+                        <h2>Enterprise AI</h2>
+                        <span>Chatbot</span>
+                    </div>
+                </div>
+
+                <nav class="nav-menu">
+                    <a href="javascript:void(0)" onclick="clearChat()" class="nav-item active" style="background: linear-gradient(135deg, #6366f1, #a855f7); color: white; margin-bottom: 20px;">
+                        <i data-feather="plus"></i>
+                        New Chat
+                    </a>
+                    
+                    <div class="sidebar-section">
+                        <div class="section-title" style="font-size: 12px; color: var(--text-muted); font-weight: 600; padding-left: 10px; margin-bottom: 10px;">Recent Chats</div>
+                        
+                        {% if recent_sessions %}
+                            {% for sess in recent_sessions %}
+                                <div class="nav-item history-item" style="display:flex; justify-content:space-between; align-items:center; padding: 8px 12px;">
+                                    <div onclick="loadChat('{{ sess.session_id }}', '{{ sess.title|replace('\'', '\\\'')|replace('\"', '&quot;') }}')" style="display:flex; align-items:center; gap:12px; cursor:pointer; flex:1; overflow:hidden;">
+                                        <i data-feather="message-square" width="16"></i>
+                                        <span id="title-{{ sess.session_id }}" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px;">{{ sess.title }}</span>
+                                    </div>
+                                    <div class="history-actions" style="display:flex; gap:6px;">
+                                        <i data-feather="edit-2" width="14" style="cursor:pointer; color:#94a3b8;" title="Rename" onclick="renameChat('{{ sess.session_id }}')"></i>
+                                        <i data-feather="trash-2" width="14" style="cursor:pointer; color:#ef4444;" title="Delete" onclick="deleteChat('{{ sess.session_id }}')"></i>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <p style="font-size: 13px; color: var(--text-muted); padding-left: 10px;">No recent chats</p>
+                        {% endif %}
+                    </div>
+                </nav>
+            </div>
+
+            <div class="storage-section">
+                <div class="storage-header">
+                    <span>Storage Used</span>
+                    <span>2.4 GB / 10 GB</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill"></div>
+                </div>
+                
+                <form id="upload-form" enctype="multipart/form-data">
+                    <label class="upload-area" for="document">
+                        <i data-feather="upload-cloud" stroke-width="1.5" width="28" height="28"></i>
+                        <span>Upload More</span>
+                    </label>
+                    <input type="file" name="document" id="document" accept=".pdf,.docx,.txt,.csv,.xlsx,.xls,.pptx,.png,.jpg,.jpeg,.md,.markdown" style="display: none;" onchange="submitUpload()">
+                </form>
+            </div>
+
+            <div class="user-profile" style="flex-direction: column; align-items: stretch; gap: 10px;">
+                <button class="nav-item" onclick="openModal('documents')" style="background: transparent; border: none; width: 100%; text-align: left; cursor: pointer;">
+                    <i data-feather="file-text"></i> Workspace Documents
+                </button>
+                {% if username == 'admin' %}
+                <button class="nav-item" onclick="window.location.href='/admin'" style="background: transparent; border: none; width: 100%; text-align: left; cursor: pointer; color: #f59e0b;">
+                    <i data-feather="shield"></i> Admin Panel & Logs
+                </button>
+                {% endif %}
+                <button class="nav-item" onclick="openModal('settings')" style="background: transparent; border: none; width: 100%; text-align: left; cursor: pointer;">
+                    <i data-feather="settings"></i> Settings & Account
+                </button>
+                
+                <div style="display: flex; align-items: center; gap: 12px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.2);">
+                    <input type="file" id="profile-upload" accept="image/*" style="display: none;" onchange="updateProfilePic(event)">
+                    <img src="https://ui-avatars.com/api/?name={{ username }}&background=e0e7ff&color=6366f1" alt="User" class="avatar" id="user-avatar" style="cursor: pointer;" onclick="document.getElementById('profile-upload').click()" title="Click to upload profile picture">
+                    <div class="user-info">
+                        <h4>{{ username }}</h4>
+                        <p style="font-size: 11px; opacity: 0.8;">Free Plan</p>
+                    </div>
+                    <a href="/logout" style="margin-left: auto; color: #ef4444;" title="Logout">
+                        <i data-feather="log-out" width="16"></i>
+                    </a>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Main Chat -->
+        <div class="main-content">
+
+            <div class="chat-header">
+                <div class="chat-header" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                    <h2 id="current-chat-title" style="margin: 0;">New Chat</h2>
+                    <div style="display: flex; gap: 10px;">
+                        <button onclick="openShareModal()" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; padding: 6px 12px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; transition: background 0.2s;">
+                            <i data-feather="share-2" width="14" height="14"></i> Share
+                        </button>
+                        <button onclick="exportChat()" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; padding: 6px 12px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; transition: background 0.2s;">
+                            <i data-feather="download" width="14" height="14"></i> Export
+                        </button>
+                    </div>
+                </div>
+                <div class="status">
+                    <span class="status-dot"></span> Online
+                </div>
+            </div>
+
+            <div id="chat-box">
+                <!-- Initial Welcome Message -->
+                <div class="bot-message" style="max-width: 60%; margin: 80px auto; text-align: center; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); padding: 40px; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); backdrop-filter: blur(10px);">
+                    <div id="welcome-greeting-container" style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 12px;">
+                        <i id="welcome-greeting-icon" data-feather="sun" style="color: #f59e0b; width: 32px; height: 32px;"></i>
+                        <h2 id="welcome-greeting-text" style="font-size: 26px; font-weight: 600; color: inherit; font-family: 'Inter', sans-serif; letter-spacing: -0.5px;">Welcome to your Enterprise AI</h2>
+                    </div>
+                    <p id="welcome-greeting-subtitle" style="color: #94a3b8; font-size: 15px; margin-top: 8px; font-weight: 500; letter-spacing: 1px; text-transform: uppercase; background: linear-gradient(120deg, #38bdf8, #cbd5e1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 0 10px rgba(56, 189, 248, 0.2);">🌙 Moonlight Chat</p>
+                </div>
+            </div>
+
+            <div class="chat-input-container" style="position: relative;">
+                <div id="stop-container" style="display: none; position: absolute; top: -45px; left: 50%; transform: translateX(-50%); z-index: 10;">
+                    <button onclick="stopGeneration()" style="background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(255,255,255,0.2); color: #cbd5e1; padding: 8px 16px; border-radius: 20px; font-size: 13px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 8px; backdrop-filter: blur(10px); box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: 0.2s;">
+                        <i data-feather="square" width="12" height="12" fill="currentColor"></i> Stop generating
+                    </button>
+                </div>
+                
+                <!-- Quick Prompt Suggestions (appears when document is uploaded) -->
+                <div id="suggestions-container" style="display: none; justify-content: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
+                    <button type="button" onclick="submitSuggestion('Summarize this document')" style="background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.2); color: #818cf8; padding: 6px 14px; border-radius: 50px; font-size: 12px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: 0.2s; outline: none;">
+                        <i data-feather="list" width="12" height="12"></i> Summarize Document
+                    </button>
+                    <button type="button" onclick="submitSuggestion('Extract key points and takeaways')" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2); color: #34d399; padding: 6px 14px; border-radius: 50px; font-size: 12px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: 0.2s; outline: none;">
+                        <i data-feather="key" width="12" height="12"></i> Key Points
+                    </button>
+                    <button type="button" onclick="submitSuggestion('What are the critical risks or findings in this document?')" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); color: #f87171; padding: 6px 14px; border-radius: 50px; font-size: 12px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: 0.2s; outline: none;">
+                        <i data-feather="alert-triangle" width="12" height="12"></i> Risks & Findings
+                    </button>
+                </div>
+                
+                <form id="chat-form" style="display: flex; gap: 10px; align-items: center; width: 100%;">
+                    <div class="input-wrapper">
+                        <button type="button" class="attach-btn" onclick="document.getElementById('document').click()">
+                            <i data-feather="paperclip"></i>
+                        </button>
+                        <button type="button" class="mic-btn" onclick="startVoiceRecognition()">
+                            <i data-feather="mic"></i>
+                        </button>
+                        <input type="text" id="question" placeholder="Type your message..." autocomplete="off">
+                        <button type="submit" class="send-btn">
+                            <i data-feather="send" width="18" height="18" style="transform: translateX(-1px) translateY(1px);"></i>
+                        </button>
+                    </div>
+                </form>
+                <div class="footer-note">
+                    <i data-feather="info" width="14"></i>
+                    Upload documents (PDF, DOCX, TXT, CSV) up to 20MB
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- App Modal Overlay -->
+    <div id="app-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Title</h3>
+                <i data-feather="x" class="close-btn" onclick="closeModal()"></i>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- Content injected via JS -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Voice Recognition Overlay -->
+    <div id="voice-overlay" class="modal-overlay">
+        <div class="modal-content" style="background: transparent; border: none; box-shadow: none; text-align: center; max-width: 350px;">
+            <div style="width: 100px; height: 100px; background: linear-gradient(135deg, #ef4444, #f43f5e); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto; animation: pulse 1s infinite; box-shadow: 0 0 30px rgba(239, 68, 68, 0.6);">
+                <i data-feather="mic" style="color: white; width: 40px; height: 40px;"></i>
+            </div>
+            <h3 style="color: white; margin-top: 24px; font-size: 22px; font-weight: 600;">Listening...</h3>
+            <p style="color: rgba(255,255,255,0.8); margin-top: 8px; font-size: 14px;">Speak now, I'm listening to your request.</p>
+            
+            <!-- Beautiful animated audio visualizer waves -->
+            <div class="audio-waves" style="display: flex; justify-content: center; align-items: center; gap: 6px; height: 50px; margin: 25px auto 5px;">
+                <div style="width: 4px; height: 15px; background: #6366f1; border-radius: 3px; animation: wave-pulse 1.2s ease-in-out infinite;"></div>
+                <div style="width: 4px; height: 35px; background: #a855f7; border-radius: 3px; animation: wave-pulse 0.9s ease-in-out infinite 0.15s;"></div>
+                <div style="width: 4px; height: 20px; background: #ec4899; border-radius: 3px; animation: wave-pulse 1.4s ease-in-out infinite 0.3s;"></div>
+                <div style="width: 4px; height: 45px; background: #38bdf8; border-radius: 3px; animation: wave-pulse 0.7s ease-in-out infinite 0.45s;"></div>
+                <div style="width: 4px; height: 25px; background: #10b981; border-radius: 3px; animation: wave-pulse 1.1s ease-in-out infinite 0.6s;"></div>
+            </div>
+            
+            <button onclick="stopVoiceRecognition()" style="margin-top: 25px; padding: 10px 28px; border-radius: 50px; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: white; cursor: pointer; font-weight: 500; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.25)'" onmouseout="this.style.background='rgba(255,255,255,0.15)'">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification -->
+    <div id="custom-toast">
+        <i data-feather="info" width="16"></i>
+        <span id="toast-msg"></span>
+    </div>
+
+    <!-- The original JS logic, updated to work cleanly with new UI -->
+    <script>
+        // Initialize Feather icons
+        feather.replace();
+        
+        const chatForm = document.getElementById("chat-form");
+        const questionInput = document.getElementById("question");
+        const chatBox = document.getElementById("chat-box");
+        const uploadForm = document.getElementById("upload-form");
+        
+        let currentSessionId = "";
+        let currentAbortController = null;
+        let currentLoadingMsgId = null;
+
+        function stopGeneration() {
+            if(currentAbortController) {
+                currentAbortController.abort();
+                currentAbortController = null;
+                document.getElementById('stop-container').style.display = 'none';
+                
+                if(currentLoadingMsgId) {
+                    const loadingEl = document.getElementById(currentLoadingMsgId);
+                    if(loadingEl) {
+                        loadingEl.innerHTML = "<span style='color:#f59e0b;'><i data-feather='alert-circle' style='width:14px; height:14px; display:inline; margin-bottom:-2px;'></i> Generation stopped by user.</span>";
+                        feather.replace();
+                    }
+                }
+            }
+        }
+        
+        async function typeMessage(elementId, text) {
+            const el = document.getElementById(elementId);
+            if(!el) return;
+            
+            if(!text) {
+                el.innerHTML = "The document was successfully uploaded and indexed, but a readable summary could not be retrieved at this moment.";
+                return;
+            }
+            
+            let formatted = text.replace(/\\n/g, '<br>').replace(/\n/g, '<br>');
+            formatted = formatted.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
+            
+            try {
+                el.innerHTML = '';
+                let isTag = false;
+                let currentHTML = '';
+                
+                for(let i=0; i < formatted.length; i++) {
+                    if(window.currentAbortController && window.currentAbortController.signal && window.currentAbortController.signal.aborted) {
+                        // if stopped by user clicking stop
+                        break;
+                    }
+                    const char = formatted.charAt(i);
+                    if(char === '<') isTag = true;
+                    currentHTML += char;
+                    if(char === '>') isTag = false;
+                    
+                    if(!isTag) {
+                        el.innerHTML = currentHTML;
+                        chatBox.scrollTop = chatBox.scrollHeight;
+                        await new Promise(r => setTimeout(r, 10)); // 10ms typing speed
+                    }
+                }
+            } catch (err) {
+                console.error("Typewriter error:", err);
+            } finally {
+                el.innerHTML = formatted; // Guarantee the text is always fully loaded!
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }
+        }
+
+        // Automatically submit upload when file is chosen
+        async function submitUpload() {
+            const fileInput = document.getElementById('document');
+            if(fileInput.files.length === 0) return;
+            
+            const file = fileInput.files[0];
+            
+            // Show toast instead of breaking sidebar layout
+            showToast("Uploading " + file.name + "...");
+            
+            const form = document.getElementById("upload-form");
+            const formData = new FormData(form);
+            
+            // Hide previous suggestions when uploading new document
+            document.getElementById('suggestions-container').style.display = 'none';
+            
+            const summaryMsgId = "summary-" + Date.now();
+            
+            try {
+                const response = await fetch("/upload", {
+                    method: "POST",
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.error || "Upload failed");
+                }
+
+                const data = await response.json();
+                if (data.filename) {
+                    window.currentUploadedFilename = data.filename;
+                }
+                showToast("✅ " + data.message);
+                
+                // Add document attached visual to chat
+                let sizeStr = file.size > 1024*1024 ? (file.size / (1024*1024)).toFixed(1) + " MB" : (file.size / 1024).toFixed(0) + " KB";
+                const docDiv = document.createElement("div");
+                docDiv.className = "doc-attached";
+                docDiv.innerHTML = `
+                    <div class="doc-icon">
+                        <i data-feather="file-text"></i>
+                    </div>
+                    <div class="doc-info">
+                        <h4>${file.name}</h4>
+                        <p>${sizeStr}</p>
+                    </div>
+                    <div class="doc-check">
+                        <i data-feather="check"></i>
+                    </div>
+                `;
+                chatBox.appendChild(docDiv);
+
+                // Add AI Document Summary message to chat
+                const summaryDiv = document.createElement("div");
+                summaryDiv.className = "bot-message message";
+                summaryDiv.innerHTML = `
+                    <div style="font-size: 11px; text-transform: uppercase; color: #6366f1; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                        <i data-feather="cpu" style="width: 12px; height: 12px;"></i> AI Document Summary
+                    </div>
+                    <div class="message-text" id="${summaryMsgId}"></div>
+                    <div class="message-actions">
+                        <i data-feather="copy" onclick="copyAction(this)" title="Copy"></i>
+                        <i data-feather="volume-2" onclick="speakAction(this)" title="Read Aloud"></i>
+                    </div>
+                `;
+                chatBox.appendChild(summaryDiv);
+                
+                feather.replace();
+                chatBox.scrollTop = chatBox.scrollHeight;
+                fileInput.value = ""; // Reset input
+                
+                // Keep stop generating active during summary typing
+                currentAbortController = new AbortController();
+                currentLoadingMsgId = summaryMsgId;
+                document.getElementById('stop-container').style.display = 'flex';
+                
+                // Stream/Type the generated summary!
+                await typeMessage(summaryMsgId, data.summary);
+                
+                // Show suggestions after typing finishes
+                document.getElementById('suggestions-container').style.display = 'flex';
+                
+            } catch (error) {
+                console.error("Upload Error:", error);
+                showToast("❌ " + error.message);
+                fileInput.value = "";
+            } finally {
+                document.getElementById('stop-container').style.display = 'none';
+                currentAbortController = null;
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }
+        }
+
+        chatForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const question = questionInput.value;
+            if (!question.trim()) return;
+
+            // Hide suggestions container when submitting a new message
+            document.getElementById('suggestions-container').style.display = 'none';
+
+            // Remove welcome message if exists
+            const welcomeMsg = chatBox.querySelector('.bot-message[style*="margin: auto"]');
+            if(welcomeMsg) welcomeMsg.remove();
+
+            // Append user message
+            const userMsgDiv = document.createElement("div");
+            userMsgDiv.className = "user-message message";
+            userMsgDiv.textContent = question;
+            chatBox.appendChild(userMsgDiv);
+            
+            questionInput.value = "";
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            const msgId = "msg-" + Date.now();
+            
+            // Append loading indicator
+            const loadingDiv = document.createElement("div");
+            loadingDiv.className = "bot-message message";
+            loadingDiv.id = `${msgId}-loading`;
+            loadingDiv.style.cssText = "display: flex; gap: 4px; align-items: center;";
+            loadingDiv.innerHTML = `
+                <span style="width: 8px; height: 8px; background: #6366f1; border-radius: 50%; animation: pulse 1s infinite;"></span>
+                <span style="width: 8px; height: 8px; background: #6366f1; border-radius: 50%; animation: pulse 1s infinite 0.2s;"></span>
+                <span style="width: 8px; height: 8px; background: #6366f1; border-radius: 50%; animation: pulse 1s infinite 0.4s;"></span>
+            `;
+            chatBox.appendChild(loadingDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            const formData = new FormData();
+            formData.append("question", question);
+            formData.append("session_id", currentSessionId);
+            
+            if (window.currentUploadedFilename) {
+                formData.append("filename", window.currentUploadedFilename);
+            }
+            
+            currentAbortController = new AbortController();
+            currentLoadingMsgId = `${msgId}-loading`;
+            document.getElementById('stop-container').style.display = 'flex';
+            feather.replace();
+
+            try {
+                const response = await fetch("/ask", {
+                    method: "POST",
+                    body: formData,
+                    signal: currentAbortController.signal
+                });
+
+                if (!response.ok) throw new Error("Server error");
+
+                const data = await response.json();
+                
+                const loadingEl = document.getElementById(`${msgId}-loading`);
+                if(loadingEl) loadingEl.remove();
+                
+                if (data.session_id) {
+                    currentSessionId = data.session_id;
+                }
+                
+                const aiDiv = document.createElement("div");
+                aiDiv.className = "bot-message message";
+                
+                let aiHtml = `<div class="message-text" id="${msgId}"></div>`;
+                
+                if (data.sources && data.sources.length > 0) {
+                    aiHtml += `
+                            <div style="margin-top: 15px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 8px;">
+                                <span style="font-size: 12px; color: #94a3b8; display: flex; align-items: center; gap: 4px;">
+                                    <i data-feather="database" style="width: 12px; height: 12px;"></i> Source: 
+                                    <span style="color: #10b981; font-weight: 500; padding: 2px 8px; background: rgba(16, 185, 129, 0.1); border-radius: 4px;">${data.sources.join(", ")}</span>
+                                </span>
+                            </div>
+                    `;
+                }
+                
+                aiHtml += `
+                        <div class="message-actions">
+                            <i data-feather="copy" onclick="copyAction(this)" title="Copy"></i>
+                            <i data-feather="thumbs-up" onclick="likeAction(this)" title="Like"></i>
+                            <i data-feather="thumbs-down" onclick="dislikeAction(this)" title="Dislike"></i>
+                            <i data-feather="volume-2" onclick="speakAction(this)" title="Read Aloud"></i>
+                        </div>
+                `;
+                aiDiv.innerHTML = aiHtml;
+                chatBox.appendChild(aiDiv);
+                
+                feather.replace();
+                chatBox.scrollTop = chatBox.scrollHeight;
+                
+                // Auto-Speech if it was a voice query OR auto-read is enabled
+                const isAutoReadEnabled = localStorage.getItem('voice-ai-auto-read') === 'true';
+                if ((window.isVoiceQuery || isAutoReadEnabled) && window.speechSynthesis) {
+                    window.isVoiceQuery = false;
+                    const newBotMsg = document.getElementById(msgId).closest('.bot-message');
+                    const iconEl = newBotMsg.querySelector('[onclick^="speakAction"]');
+                    speakTextContent(data.answer, newBotMsg, iconEl);
+                }
+                
+                // Typing Animation (Stop generating will remain visible during typing!)
+                await typeMessage(msgId, data.answer);
+                
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    console.log('Fetch aborted by user');
+                } else {
+                    const loadingEl = document.getElementById(`${msgId}-loading`);
+                    if(loadingEl) loadingEl.remove();
+                    
+                    const errorDiv = document.createElement("div");
+                    errorDiv.className = "bot-message message";
+                    errorDiv.innerHTML = `<div class="message-text"><span style='color: #ef4444;'>An error occurred connecting to the AI. Please try again.</span></div>`;
+                    chatBox.appendChild(errorDiv);
+                }
+            } finally {
+                document.getElementById('stop-container').style.display = 'none';
+                currentAbortController = null;
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }
+        });
+
+        window.onload = () => {
+            chatBox.scrollTop = chatBox.scrollHeight;
+            setupDragAndDrop();
+        };
+
+        // Open previous chat history perfectly matching ChatGPT!
+        async function loadChat(sessionId, title) {
+            currentSessionId = sessionId;
+            document.getElementById('current-chat-title').innerText = title;
+            chatBox.innerHTML = `
+                <div class="bot-message" style="display: flex; gap: 4px; align-items: center; margin: auto;">
+                    <span style="width: 8px; height: 8px; background: #6366f1; border-radius: 50%; animation: pulse 1s infinite;"></span>
+                    <span style="width: 8px; height: 8px; background: #6366f1; border-radius: 50%; animation: pulse 1s infinite 0.2s;"></span>
+                    <span style="width: 8px; height: 8px; background: #6366f1; border-radius: 50%; animation: pulse 1s infinite 0.4s;"></span>
+                </div>
+            `;
+            
+            try {
+                const response = await fetch("/get_chat/" + sessionId);
+                const data = await response.json();
+                
+                chatBox.innerHTML = ''; // Clear loading
+                
+                if(data.logs && data.logs.length > 0) {
+                    data.logs.forEach(log => {
+                        chatBox.innerHTML += `
+                            <div class="user-message message">
+                                ${log[0]}
+                            </div>
+                            <div class="bot-message message">
+                                <div class="message-text">${log[1].replace(/\\n/g, '<br>')}</div>
+                                <div class="message-actions">
+                                    <i data-feather="copy" onclick="copyAction(this)" title="Copy"></i>
+                                    <i data-feather="thumbs-up" onclick="likeAction(this)" title="Like"></i>
+                                    <i data-feather="thumbs-down" onclick="dislikeAction(this)" title="Dislike"></i>
+                                    <i data-feather="volume-2" onclick="speakAction(this)" title="Read Aloud"></i>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+            } catch(e) {
+                chatBox.innerHTML = `<div class="bot-message" style="color: #ef4444;">Failed to load chat history.</div>`;
+            }
+            
+            feather.replace();
+            chatBox.scrollTop = chatBox.scrollHeight;
+            
+            // On mobile, close sidebar if it was open
+            if(window.innerWidth < 768) {
+                document.querySelector('.sidebar').classList.remove('active');
+            }
+        }
+        
+        function exportChat() {
+            if(!currentSessionId) {
+                showToast("Please start a chat first.");
+                return;
+            }
+            
+            let content = "Enterprise AI - Chat Export\n";
+            content += "=================================\n\n";
+            
+            const msgs = document.querySelectorAll('.message');
+            if(msgs.length === 0) {
+                showToast("No messages to export.");
+                return;
+            }
+            
+            msgs.forEach(msg => {
+                const isUser = msg.classList.contains('user-message');
+                const text = msg.innerText.replace('Source:', '').trim(); // Basic clean up
+                if(isUser) {
+                    content += "USER:\n" + text + "\n\n";
+                } else {
+                    content += "AI:\n" + text + "\n\n";
+                }
+            });
+            
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Chat_Export_${currentSessionId}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+            
+            showToast("Chat exported successfully!");
+        }
+
+        function openShareModal() {
+            if(!currentSessionId) {
+                showToast("Please start a chat first.");
+                return;
+            }
+            
+            const modal = document.getElementById('app-modal');
+            const title = document.getElementById('modal-title');
+            const body = document.getElementById('modal-body');
+            
+            title.innerText = 'Share Conversation';
+            
+            const shareUrl = window.location.origin + "/share/" + currentSessionId;
+            const content = `Check out this interesting conversation from my Enterprise Knowledge Base!\n\nView the full chat here: ${shareUrl}\n\n#EnterpriseAI #Hackathon`;
+            
+            const encodedText = encodeURIComponent(content);
+            
+            body.innerHTML = `
+                <div style="display:flex; flex-direction:column; gap:12px;">
+                    <a href="https://wa.me/?text=${encodedText}" target="_blank" style="display:flex; align-items:center; gap:12px; padding:14px; background:rgba(37, 211, 102, 0.1); color:#25D366; text-decoration:none; border-radius:10px; font-weight:600; border: 1px solid rgba(37, 211, 102, 0.2);">
+                        <i data-feather="message-circle"></i> Share to WhatsApp
+                    </a>
+                    <a href="https://twitter.com/intent/tweet?text=${encodedText}" target="_blank" style="display:flex; align-items:center; gap:12px; padding:14px; background:rgba(29, 161, 242, 0.1); color:#1DA1F2; text-decoration:none; border-radius:10px; font-weight:600; border: 1px solid rgba(29, 161, 242, 0.2);">
+                        <i data-feather="twitter"></i> Share to Twitter
+                    </a>
+                    <a href="fb-messenger://share/?link=${encodedText}" target="_blank" style="display:flex; align-items:center; gap:12px; padding:14px; background:rgba(0, 132, 255, 0.1); color:#0084ff; text-decoration:none; border-radius:10px; font-weight:600; border: 1px solid rgba(0, 132, 255, 0.2);">
+                        <i data-feather="message-square"></i> Share to Messenger
+                    </a>
+                    <button id="copy-share-btn" style="display:flex; align-items:center; gap:12px; padding:14px; background:rgba(255,255,255,0.05); color:#f8fafc; border:none; text-decoration:none; border-radius:10px; font-weight:600; cursor:pointer; width:100%; text-align:left; border: 1px solid rgba(255,255,255,0.1);">
+                        <i data-feather="copy"></i> Copy Text (For Insta/Others)
+                    </button>
+                </div>
+            `;
+            
+            // Attach event listener safely after rendering
+            setTimeout(() => {
+                const copyBtn = document.getElementById('copy-share-btn');
+                if(copyBtn) {
+                    copyBtn.onclick = function() {
+                        navigator.clipboard.writeText(decodeURIComponent(encodedText));
+                        showToast('Copied to clipboard!');
+                        closeModal();
+                    };
+                }
+            }, 50);
+            
+            modal.classList.add('active');
+            feather.replace();
+        }
+
+        // Action Button Handlers
+        function copyAction(el) {
+            const botMsg = el.closest('.bot-message');
+            const text = botMsg ? botMsg.querySelector('.message-text').innerText : '';
+            navigator.clipboard.writeText(text);
+            showToast("Copied to clipboard!");
+        }
+
+        function likeAction(el) {
+            el.style.color = "#10b981";
+            showToast("Feedback submitted!");
+        }
+
+        function dislikeAction(el) {
+            el.style.color = "#ef4444";
+            showToast("Feedback submitted!");
+        }
+
+        function speakAction(el) {
+            const botMsg = el.closest('.bot-message');
+            const text = botMsg ? botMsg.querySelector('.message-text').innerText : '';
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                window.speechSynthesis.speak(utterance);
+            } else {
+                showToast("Text-to-speech not supported on this browser.");
+            }
+        }
+
+        let modalActionCallback = null;
+
+        function showActionModal(title, message, isInput, callback) {
+            const modal = document.getElementById('app-modal');
+            const mTitle = document.getElementById('modal-title');
+            const body = document.getElementById('modal-body');
+            
+            mTitle.innerText = title;
+            
+            let html = `<p style="margin-bottom: 15px; color: var(--text-color, #1e293b);">${message}</p>`;
+            if(isInput) {
+                html += `<input type="text" id="modal-input-val" style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.4); background: rgba(255,255,255,0.1); color: inherit; margin-bottom: 20px;" placeholder="Enter here...">`;
+            }
+            html += `
+                <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px;">
+                    <button class="btn-secondary" onclick="closeModal()" style="padding: 10px 20px; border-radius: 8px; cursor:pointer; background: rgba(148, 163, 184, 0.2); border: none; color: inherit;">Cancel</button>
+                    <button class="btn-primary" onclick="submitModalAction()" style="padding: 10px 20px; border-radius: 8px; background: linear-gradient(135deg, #6366f1, #a855f7); color: white; border: none; cursor:pointer;">Confirm</button>
+                </div>
+            `;
+            body.innerHTML = html;
+            
+            modalActionCallback = callback;
+            modal.classList.add('active');
+            feather.replace();
+            
+            if(isInput) {
+                setTimeout(() => document.getElementById('modal-input-val').focus(), 100);
+            }
+        }
+        
+        function submitModalAction() {
+            const inputEl = document.getElementById('modal-input-val');
+            let val = null;
+            if(inputEl) val = inputEl.value;
+            closeModal();
+            if(modalActionCallback) modalActionCallback(val !== null ? val : true);
+        }
+
+        function renameChat(sessionId) {
+            showActionModal("Rename Chat", "Enter a new title for this conversation:", true, async (newTitle) => {
+                if(newTitle && newTitle.trim() !== "" && newTitle !== true) {
+                    const formData = new FormData();
+                    formData.append("title", newTitle);
+                    formData.append("session_id", sessionId);
+                    
+                    try {
+                        const res = await fetch("/rename_chat", { method: "POST", body: formData });
+                        if(res.ok) {
+                            document.getElementById("title-" + sessionId).innerText = newTitle;
+                            showToast("Chat renamed successfully!");
+                        } else {
+                            showToast("Failed to rename chat.");
+                        }
+                    } catch(e) {
+                        showToast("Network error renaming chat.");
+                    }
+                }
+            });
+        }
+        
+        function deleteChat(sessionId) {
+            showActionModal("Delete Chat", "Are you absolutely sure you want to delete this chat session? This action cannot be undone.", false, async (confirmed) => {
+                if(confirmed === true) {
+                    const formData = new FormData();
+                    formData.append("session_id", sessionId);
+                    try {
+                        const res = await fetch("/delete_chat", { method: "POST", body: formData });
+                        if(res.ok) {
+                            showToast("Chat deleted permanently!");
+                            setTimeout(() => window.location.reload(), 1000);
+                        } else {
+                            showToast("Failed to delete chat.");
+                        }
+                    } catch(e) {
+                        showToast("Network error deleting chat.");
+                    }
+                }
+            });
+        }
+
+        function clearChat() {
+            currentSessionId = "";
+            document.getElementById('current-chat-title').innerText = "New Chat";
+            chatBox.innerHTML = `
+                <div class="bot-message" style="max-width: 60%; margin: auto; text-align: center;">
+                    <i data-feather="cpu" style="color: #6366f1; width: 32px; height: 32px; margin-bottom: 12px;"></i>
+                    <h3>Welcome to your Enterprise AI</h3>
+                    <p style="color: #64748b; margin-top: 8px;">Upload a document on the left or type a message below to get started.</p>
+                </div>
+            `;
+            feather.replace();
+        }
+
+        // Feature: Typing Animation
+        async function typeMessage(elementId, text) {
+            const el = document.getElementById(elementId);
+            el.innerHTML = '';
+            let formattedText = text.replace(/\n/g, '<br>');
+            let i = 0;
+            const typingSpeed = 15;
+            
+            return new Promise(resolve => {
+                const interval = setInterval(() => {
+                    el.innerHTML = formattedText.substring(0, i) + '<span class="cursor">|</span>';
+                    i++;
+                    chatBox.scrollTop = chatBox.scrollHeight;
+                    if (i > formattedText.length) {
+                        clearInterval(interval);
+                        el.innerHTML = formattedText;
+                        feather.replace();
+                        resolve();
+                    }
+                }, typingSpeed);
+            });
+        }
+
+        // Feature: Voice AI (Speech to Text & Text to Speech)
+        let activeRecognition = null;
+        let activeUtterance = null;
+        let activeSpeakingElement = null;
+        
+        function stopVoiceRecognition() {
+            if(activeRecognition) {
+                activeRecognition.stop();
+                document.getElementById('voice-overlay').classList.remove('active');
+            }
+        }
+        
+        function startVoiceRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if(!SpeechRecognition) {
+                alert("Voice recognition is not supported by your browser. Please use Google Chrome or Microsoft Edge.");
+                return;
+            }
+            
+            const recognition = new SpeechRecognition();
+            activeRecognition = recognition;
+            recognition.lang = 'en-IN'; 
+            
+            const micIcon = document.querySelector('.mic-btn i') || document.querySelector('.mic-btn svg');
+            if (micIcon) micIcon.style.color = '#ef4444';
+            document.getElementById('voice-overlay').classList.add('active');
+            feather.replace();
+            
+            recognition.onresult = (event) => {
+                const text = event.results[0][0].transcript;
+                document.getElementById('question').value = text;
+                if (micIcon) micIcon.style.color = '#64748b';
+                document.getElementById('voice-overlay').classList.remove('active');
+                window.isVoiceQuery = true; // Mark as voice query
+                document.querySelector('.send-btn').click();
+            };
+            
+            recognition.onerror = function(event) {
+                if (micIcon) micIcon.style.color = '#64748b';
+                document.getElementById('voice-overlay').classList.remove('active');
+                document.getElementById('question').placeholder = "Type your message...";
+                if(event.error === 'not-allowed') {
+                    if (window.location.protocol === 'http:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+                         alert("⚠️ Voice AI requires 'http://localhost:5000' to work in Chrome (not an IP address). Please type 'localhost:5000' in your URL bar!");
+                    } else {
+                         alert("Microphone access is blocked! Please click the lock icon 🔒 in your browser's URL bar, select 'Site settings', and 'Allow' the Microphone.");
+                    }
+                } else if (event.error === 'network') {
+                    alert("⚠️ Network error with Voice AI. Chrome requires an active internet connection for Speech Recognition.");
+                } else if (event.error !== 'aborted') {
+                    console.error("Speech recognition error", event.error);
+                }
+            };
+            
+            recognition.onend = () => {
+                if (micIcon) micIcon.style.color = '#64748b';
+                document.getElementById('voice-overlay').classList.remove('active');
+            };
+            
+            try {
+                recognition.start();
+            } catch(e) {
+                document.getElementById('voice-overlay').classList.remove('active');
+                showToast("Microphone already listening");
+            }
+        }
+
+        // Populates speech voices dynamically
+        function populateVoices() {
+            const select = document.getElementById('voice-select');
+            if (!select) return;
+            
+            const synth = window.speechSynthesis;
+            if (!synth) return;
+            
+            const voices = synth.getVoices();
+            const savedVoiceName = localStorage.getItem('voice-ai-name') || 'default';
+            
+            select.innerHTML = '<option value="default">Default System Voice</option>';
+            
+            voices.forEach(voice => {
+                const option = document.createElement('option');
+                option.value = voice.name;
+                option.textContent = `${voice.name} (${voice.lang})`;
+                if (voice.name === savedVoiceName) {
+                    option.selected = true;
+                }
+                select.appendChild(option);
+            });
+        }
+        
+        // Listen for voicesloaded if needed
+        if (window.speechSynthesis) {
+            window.speechSynthesis.onvoiceschanged = populateVoices;
+        }
+
+        function toggleVoiceAutoRead(el) {
+            localStorage.setItem('voice-ai-auto-read', el.checked);
+            showToast(el.checked ? "📢 Auto-read enabled!" : "🔇 Auto-read disabled!");
+        }
+
+        function changeVoice(voiceName) {
+            localStorage.setItem('voice-ai-name', voiceName);
+            showToast("🗣️ Chatbot voice updated!");
+        }
+
+        function changeVoiceRate(val) {
+            const display = document.getElementById('voice-rate-val');
+            if (display) display.innerText = parseFloat(val).toFixed(1) + 'x';
+            localStorage.setItem('voice-ai-rate', val);
+        }
+
+        function changeVoicePitch(val) {
+            const display = document.getElementById('voice-pitch-val');
+            if (display) display.innerText = parseFloat(val).toFixed(1);
+            localStorage.setItem('voice-ai-pitch', val);
+        }
+
+        function speakTextContent(text, messageElement, iconElement) {
+            if (!window.speechSynthesis) {
+                showToast("❌ Text-to-speech not supported on this browser.");
+                return;
+            }
+            const synth = window.speechSynthesis;
+
+            // If currently speaking *this* message, stop it
+            if (synth.speaking && activeSpeakingElement === messageElement) {
+                synth.cancel();
+                cleanupSpeakingState();
+                showToast("🔇 Reading stopped");
+                return;
+            }
+
+            // If speaking something else, cancel it first
+            if (synth.speaking) {
+                synth.cancel();
+                cleanupSpeakingState();
+            }
+
+            activeSpeakingElement = messageElement;
+            activeSpeakingElement.classList.add('speaking-active');
+
+            if (iconElement) {
+                iconElement.setAttribute('data-feather', 'volume-x');
+                iconElement.style.color = '#ef4444';
+                iconElement.style.animation = 'pulse 1s infinite';
+                feather.replace();
+            }
+
+            const cleanText = text.replace(/[*#_`]/g, '');
+            const utterance = new SpeechSynthesisUtterance(cleanText);
+
+            // Load saved settings
+            const savedVoiceName = localStorage.getItem('voice-ai-name') || 'default';
+            const savedRate = parseFloat(localStorage.getItem('voice-ai-rate') || '1.0');
+            const savedPitch = parseFloat(localStorage.getItem('voice-ai-pitch') || '1.0');
+
+            utterance.rate = savedRate;
+            utterance.pitch = savedPitch;
+
+            if (savedVoiceName !== 'default') {
+                const voices = synth.getVoices();
+                const selectedVoice = voices.find(v => v.name === savedVoiceName);
+                if (selectedVoice) utterance.voice = selectedVoice;
+            } else {
+                utterance.lang = 'en-IN'; // Fallback default
+            }
+
+            utterance.onend = () => {
+                cleanupSpeakingState();
+            };
+
+            utterance.onerror = (e) => {
+                console.error("Speech synthesis error:", e);
+                cleanupSpeakingState();
+            };
+
+            activeUtterance = utterance;
+            synth.speak(utterance);
+            showToast("🔊 Reading aloud...");
+        }
+
+        function speakAction(el) {
+            const botMessage = el.closest('.bot-message');
+            const text = botMessage.querySelector('.message-text').innerText;
+            speakTextContent(text, botMessage, el);
+        }
+
+        function cleanupSpeakingState() {
+            if (activeSpeakingElement) {
+                activeSpeakingElement.classList.remove('speaking-active');
+                const speakIcon = activeSpeakingElement.querySelector('[onclick^="speakAction"]');
+                if (speakIcon) {
+                    speakIcon.setAttribute('data-feather', 'volume-2');
+                    speakIcon.style.color = '';
+                    speakIcon.style.animation = '';
+                }
+                activeSpeakingElement = null;
+                activeUtterance = null;
+                feather.replace();
+            }
+        }
+
+        // Custom Toast Notification
+        function showToast(message) {
+            const toast = document.getElementById('custom-toast');
+            document.getElementById('toast-msg').innerText = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // Theme Toggle (Light/Dark Mode)
+        function toggleTheme() {
+            const body = document.body;
+            body.classList.toggle('dark-mode');
+            
+            const icon = document.getElementById('theme-icon');
+            if(body.classList.contains('dark-mode')) {
+                icon.setAttribute('data-feather', 'sun');
+                showToast("Dark Mode Enabled");
+            } else {
+                icon.setAttribute('data-feather', 'moon');
+                showToast("Light Mode Enabled");
+            }
+            feather.replace();
+        }
+
+        // App Modals Logic
+        function openModal(type) {
+            const modal = document.getElementById('app-modal');
+            const title = document.getElementById('modal-title');
+            const body = document.getElementById('modal-body');
+            
+            if (type === 'settings') {
+                title.innerText = 'Settings & Account Info';
+                
+                const savedAutoRead = localStorage.getItem('voice-ai-auto-read') === 'true' ? 'checked' : '';
+                const savedRate = localStorage.getItem('voice-ai-rate') || '1.0';
+                const savedPitch = localStorage.getItem('voice-ai-pitch') || '1.0';
+                
+                body.innerHTML = `
+                    <div class="settings-group" style="background: rgba(255,255,255,0.1); padding: 15px; border-radius: 12px; margin-bottom: 20px;">
+                        <h4 style="margin-bottom: 10px;">Account Information</h4>
+                        <div style="display: flex; align-items: center; gap: 15px;">
+                            <img src="${document.getElementById('user-avatar').src}" id="settings-avatar-preview" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid #6366f1;">
+                            <div>
+                                <div style="font-weight: 600; font-size: 16px;">{{ username }}</div>
+                                <div style="font-size: 13px; color: var(--text-muted);">{{ tenant }} Workspace</div>
+                                <div style="font-size: 12px; color: #10b981; margin-top: 4px;">Verified Member</div>
+                            </div>
+                        </div>
+                        <button class="btn-secondary" onclick="document.getElementById('profile-upload').click()" style="margin-top: 15px; width: 100%; padding:8px; border-radius:8px; cursor:pointer;">Change Profile Photo</button>
+                    </div>
+                    
+                    <!-- Voice AI Settings Section -->
+                    <div class="settings-group" style="background: rgba(255,255,255,0.05); padding: 15px; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; margin-bottom: 20px;">
+                        <h4 style="margin-bottom: 12px; font-size: 15px; display: flex; align-items: center; gap: 8px;">
+                            <i data-feather="volume-2" style="width: 16px; height: 16px; color: #6366f1;"></i> Voice AI Settings
+                        </h4>
+                        <div style="display: flex; flex-direction: column; gap: 12px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-size: 13px; color: var(--text-color, inherit);">Auto-read AI Answers</span>
+                                <label class="switch-toggle" style="position: relative; display: inline-block; width: 44px; height: 24px; cursor: pointer;">
+                                    <input type="checkbox" id="voice-auto-read" onchange="toggleVoiceAutoRead(this)" ${savedAutoRead} style="opacity: 0; width: 0; height: 0;">
+                                    <span class="slider-toggle" style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); transition: .4s; border-radius: 24px;"></span>
+                                </label>
+                            </div>
+                            <div style="display: flex; flex-direction: column; gap: 6px;">
+                                <label style="font-size: 12px; color: var(--text-muted, #94a3b8);">Select Speech Voice</label>
+                                <select id="voice-select" onchange="changeVoice(this.value)" style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.4); background: rgba(0,0,0,0.2); color: inherit; font-size: 13px; outline: none; cursor: pointer;">
+                                    <option value="default">Default System Voice</option>
+                                </select>
+                            </div>
+                            <div style="display: flex; gap: 12px;">
+                                <div style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
+                                    <label style="font-size: 12px; color: var(--text-muted, #94a3b8); display: flex; justify-content: space-between;">
+                                        <span>Speed (Rate)</span>
+                                        <span id="voice-rate-val">${parseFloat(savedRate).toFixed(1)}x</span>
+                                    </label>
+                                    <input type="range" id="voice-rate" min="0.5" max="2" step="0.1" value="${savedRate}" oninput="changeVoiceRate(this.value)" style="width: 100%; accent-color: #6366f1; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; cursor: pointer;">
+                                </div>
+                                <div style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
+                                    <label style="font-size: 12px; color: var(--text-muted, #94a3b8); display: flex; justify-content: space-between;">
+                                        <span>Pitch</span>
+                                        <span id="voice-pitch-val">${parseFloat(savedPitch).toFixed(1)}</span>
+                                    </label>
+                                    <input type="range" id="voice-pitch" min="0.5" max="1.5" step="0.1" value="${savedPitch}" oninput="changeVoicePitch(this.value)" style="width: 100%; accent-color: #6366f1; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; cursor: pointer;">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-group">
+                        <h4 style="margin-bottom: 12px; font-size: 15px;">Wallpaper Theme</h4>
+                        <div class="wallpaper-options" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-height: 300px; overflow-y: auto; padding-right: 5px;">
+                            
+                            <!-- Custom Wallpaper 1: Forest Frames -->
+                            <div style="position:relative;">
+                                <img src="/static/wp-custom-1.png" onclick="setWallpaper('/static/wp-custom-1.png')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border: 2px solid rgba(255,255,255,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.75); color:white; font-size:10px; font-weight:600; padding:2px 6px; border-radius:4px; pointer-events:none;">Forest Frames</span>
+                            </div>
+
+                            <!-- Custom Wallpaper 2: Watercolor Flora -->
+                            <div style="position:relative;">
+                                <img src="/static/wp-custom-2.png" onclick="setWallpaper('/static/wp-custom-2.png')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border: 2px solid rgba(255,255,255,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.75); color:white; font-size:10px; font-weight:600; padding:2px 6px; border-radius:4px; pointer-events:none;">Watercolor Flora</span>
+                            </div>
+
+                            <!-- Custom Wallpaper 3: Blueberry Blush -->
+                            <div style="position:relative;">
+                                <img src="/static/wp-custom-3.png" onclick="setWallpaper('/static/wp-custom-3.png')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border: 2px solid rgba(255,255,255,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.75); color:white; font-size:10px; font-weight:600; padding:2px 6px; border-radius:4px; pointer-events:none;">Blueberry Blush</span>
+                            </div>
+
+                            <!-- Custom Wallpaper 4: Embossed Palm -->
+                            <div style="position:relative;">
+                                <img src="/static/wp-custom-4.png" onclick="setWallpaper('/static/wp-custom-4.png')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border: 2px solid rgba(255,255,255,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.75); color:white; font-size:10px; font-weight:600; padding:2px 6px; border-radius:4px; pointer-events:none;">Embossed Palm</span>
+                            </div>
+
+                            <!-- Custom Wallpaper 5: Cosmic Splash -->
+                            <div style="position:relative;">
+                                <img src="/static/wp-custom-5.png" onclick="setWallpaper('/static/wp-custom-5.png')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border: 2px solid rgba(255,255,255,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.75); color:white; font-size:10px; font-weight:600; padding:2px 6px; border-radius:4px; pointer-events:none;">Cosmic Splash</span>
+                            </div>
+                            
+                            <!-- Custom Upload -->
+                            <div style="position:relative;">
+                                <div onclick="document.getElementById('custom-wallpaper-upload').click()" style="width:100%; height:80px; border-radius:10px; cursor:pointer; background: rgba(255,255,255,0.05); display:flex; align-items:center; justify-content:center; color: inherit; font-size:12px; font-weight:600; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border: 2px dashed rgba(148, 163, 184, 0.4); flex-direction:column; gap:4px;">
+                                    <i data-feather="upload" width="18"></i>
+                                    Upload
+                                </div>
+                                <input type="file" id="custom-wallpaper-upload" accept="image/*" style="display:none;" onchange="uploadCustomWallpaper(event)">
+                            </div>
+
+                            <!-- Default Magical -->
+                            <div style="position:relative;">
+                                <img src="/static/bg-magical.png" onclick="setWallpaper('/static/bg-magical.png')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);" title="Magical">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.6); color:white; font-size:10px; padding:2px 6px; border-radius:4px; pointer-events:none;">Magical</span>
+                            </div>
+
+                            <!-- Bright 1: Pastel Waves -->
+                            <div style="position:relative;">
+                                <img src="https://images.unsplash.com/photo-1579546929518-9e396f3cc809?auto=format&fit=crop&w=1600&q=80" onclick="setWallpaper('https://images.unsplash.com/photo-1579546929518-9e396f3cc809?auto=format&fit=crop&w=1600&q=80')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.6); color:white; font-size:10px; padding:2px 6px; border-radius:4px; pointer-events:none;">Pastel Waves</span>
+                            </div>
+                            
+                            <!-- Bright 2: Sunrise Mountain -->
+                            <div style="position:relative;">
+                                <img src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1600&q=80" onclick="setWallpaper('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1600&q=80')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.6); color:white; font-size:10px; padding:2px 6px; border-radius:4px; pointer-events:none;">Bright Sunrise</span>
+                            </div>
+                            
+                            <!-- Bright 3: Crisp Cozy Room -->
+                            <div style="position:relative;">
+                                <img src="https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1600&q=80" onclick="setWallpaper('https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1600&q=80')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.6); color:white; font-size:10px; padding:2px 6px; border-radius:4px; pointer-events:none;">Cozy Studio</span>
+                            </div>
+                            
+                            <!-- Bright 4: Light Tech Mint -->
+                            <div style="position:relative;">
+                                <img src="https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=1600&q=80" onclick="setWallpaper('https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=1600&q=80')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.6); color:white; font-size:10px; padding:2px 6px; border-radius:4px; pointer-events:none;">Mint Tech</span>
+                            </div>
+                            
+                            <!-- Bright 5: Spring Bloom -->
+                            <div style="position:relative;">
+                                <img src="https://images.unsplash.com/photo-1490730141103-6cac27aaab94?auto=format&fit=crop&w=1600&q=80" onclick="setWallpaper('https://images.unsplash.com/photo-1490730141103-6cac27aaab94?auto=format&fit=crop&w=1600&q=80')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.6); color:white; font-size:10px; padding:2px 6px; border-radius:4px; pointer-events:none;">Spring Bloom</span>
+                            </div>
+                            
+                            <!-- Bright 6: Pristine Sea -->
+                            <div style="position:relative;">
+                                <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80" onclick="setWallpaper('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.6); color:white; font-size:10px; padding:2px 6px; border-radius:4px; pointer-events:none;">Pristine Sea</span>
+                            </div>
+
+                            <!-- Premium 1 -->
+                            <div style="position:relative;">
+                                <img src="https://images.pexels.com/photos/3165335/pexels-photo-3165335.jpeg?auto=compress&cs=tinysrgb&w=1600" onclick="setWallpaper('https://images.pexels.com/photos/3165335/pexels-photo-3165335.jpeg?auto=compress&cs=tinysrgb&w=1600')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.6); color:white; font-size:10px; padding:2px 6px; border-radius:4px; pointer-events:none;">Gaming</span>
+                            </div>
+                            
+                            <!-- Premium 2 -->
+                            <div style="position:relative;">
+                                <img src="https://images.pexels.com/photos/2098428/pexels-photo-2098428.jpeg?auto=compress&cs=tinysrgb&w=1600" onclick="setWallpaper('https://images.pexels.com/photos/2098428/pexels-photo-2098428.jpeg?auto=compress&cs=tinysrgb&w=1600')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.6); color:white; font-size:10px; padding:2px 6px; border-radius:4px; pointer-events:none;">Galaxy</span>
+                            </div>
+                            
+                            <!-- Premium 3 -->
+                            <div style="position:relative;">
+                                <img src="https://images.pexels.com/photos/2860804/pexels-photo-2860804.jpeg?auto=compress&cs=tinysrgb&w=1600" onclick="setWallpaper('https://images.pexels.com/photos/2860804/pexels-photo-2860804.jpeg?auto=compress&cs=tinysrgb&w=1600')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.6); color:white; font-size:10px; padding:2px 6px; border-radius:4px; pointer-events:none;">Abstract</span>
+                            </div>
+
+                            <!-- Premium 4 -->
+                            <div style="position:relative;">
+                                <img src="https://images.pexels.com/photos/3780104/pexels-photo-3780104.png?auto=compress&cs=tinysrgb&w=1600" onclick="setWallpaper('https://images.pexels.com/photos/3780104/pexels-photo-3780104.png?auto=compress&cs=tinysrgb&w=1600')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.6); color:white; font-size:10px; padding:2px 6px; border-radius:4px; pointer-events:none;">Dark Liquid</span>
+                            </div>
+                            
+                            <!-- Premium 5 -->
+                            <div style="position:relative;">
+                                <img src="https://images.pexels.com/photos/164170/pexels-photo-164170.jpeg?auto=compress&cs=tinysrgb&w=1600" onclick="setWallpaper('https://images.pexels.com/photos/164170/pexels-photo-164170.jpeg?auto=compress&cs=tinysrgb&w=1600')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.6); color:white; font-size:10px; padding:2px 6px; border-radius:4px; pointer-events:none;">Sunset</span>
+                            </div>
+                            
+                            <!-- Premium 6 -->
+                            <div style="position:relative;">
+                                <img src="https://images.pexels.com/photos/373543/pexels-photo-373543.jpeg?auto=compress&cs=tinysrgb&w=1600" onclick="setWallpaper('https://images.pexels.com/photos/373543/pexels-photo-373543.jpeg?auto=compress&cs=tinysrgb&w=1600')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.6); color:white; font-size:10px; padding:2px 6px; border-radius:4px; pointer-events:none;">Cyberpunk</span>
+                            </div>
+
+                            <!-- Pleasant 1: Book & Tea -->
+                            <div style="position:relative;">
+                                <img src="https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=1600&q=80" onclick="setWallpaper('https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=1600&q=80')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.6); color:white; font-size:10px; padding:2px 6px; border-radius:4px; pointer-events:none;">Book & Tea</span>
+                            </div>
+
+                            <!-- Pleasant 2: Trees -->
+                            <div style="position:relative;">
+                                <img src="https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1600&q=80" onclick="setWallpaper('https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1600&q=80')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.6); color:white; font-size:10px; padding:2px 6px; border-radius:4px; pointer-events:none;">Trees</span>
+                            </div>
+
+                            <!-- Pleasant 3: Birds -->
+                            <div style="position:relative;">
+                                <img src="https://images.unsplash.com/photo-1452570053594-1b985d6ea890?auto=format&fit=crop&w=1600&q=80" onclick="setWallpaper('https://images.unsplash.com/photo-1452570053594-1b985d6ea890?auto=format&fit=crop&w=1600&q=80')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.6); color:white; font-size:10px; padding:2px 6px; border-radius:4px; pointer-events:none;">Birds</span>
+                            </div>
+
+                            <!-- Pleasant 4: Sea -->
+                            <div style="position:relative;">
+                                <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80" onclick="setWallpaper('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.6); color:white; font-size:10px; padding:2px 6px; border-radius:4px; pointer-events:none;">Sea</span>
+                            </div>
+                            
+                            <!-- Pleasant 5: Coffee -->
+                            <div style="position:relative;">
+                                <img src="https://images.unsplash.com/photo-1495474472207-464a8d05268c?auto=format&fit=crop&w=1600&q=80" onclick="setWallpaper('https://images.unsplash.com/photo-1495474472207-464a8d05268c?auto=format&fit=crop&w=1600&q=80')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.6); color:white; font-size:10px; padding:2px 6px; border-radius:4px; pointer-events:none;">Coffee</span>
+                            </div>
+                            
+                            <!-- Pleasant 6: Rain -->
+                            <div style="position:relative;">
+                                <img src="https://images.unsplash.com/photo-1515694346937-94d85e41e6f0?auto=format&fit=crop&w=1600&q=80" onclick="setWallpaper('https://images.unsplash.com/photo-1515694346937-94d85e41e6f0?auto=format&fit=crop&w=1600&q=80')" style="width:100%; height:80px; object-fit:cover; border-radius:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                <span style="position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.6); color:white; font-size:10px; padding:2px 6px; border-radius:4px; pointer-events:none;">Rain</span>
+                            </div>
+
+                            <div onclick="setWallpaper('none')" style="width:100%; height:80px; border-radius:10px; cursor:pointer; background: linear-gradient(135deg, #1e293b, #0f172a); display:flex; align-items:center; justify-content:center; color:white; font-size:13px; font-weight:600; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">Solid Dark</div>
+                        </div>
+                    </div>
+
+                    <div class="settings-group" style="margin-top: 15px;">
+                        <h4 style="margin-bottom: 10px;">UI Glass Theme</h4>
+                        <div class="theme-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; max-height: 180px; overflow-y: auto; padding-right: 5px;">
+                            <button class="btn-secondary" onclick="setUITheme('light')" style="display:flex; align-items:center; justify-content:center; gap:8px; padding:10px; border-radius:8px; cursor:pointer; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: inherit; font-size: 12px; font-weight: 500;"><i data-feather="sun" width="14"></i> Light Glass</button>
+                            <button class="btn-secondary" onclick="setUITheme('dark')" style="display:flex; align-items:center; justify-content:center; gap:8px; padding:10px; border-radius:8px; cursor:pointer; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: inherit; font-size: 12px; font-weight: 500;"><i data-feather="moon" width="14"></i> Dark Glass</button>
+                            <button class="btn-secondary" onclick="setUITheme('cyberpunk')" style="display:flex; align-items:center; justify-content:center; gap:8px; padding:10px; border-radius:8px; cursor:pointer; background: rgba(236, 72, 153, 0.08); border: 1px solid rgba(236, 72, 153, 0.2); color: #ec4899; font-size: 12px; font-weight: 600;"><i data-feather="zap" width="14"></i> Cyberpunk</button>
+                            <button class="btn-secondary" onclick="setUITheme('emerald')" style="display:flex; align-items:center; justify-content:center; gap:8px; padding:10px; border-radius:8px; cursor:pointer; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.2); color: #10b981; font-size: 12px; font-weight: 600;"><i data-feather="compass" width="14"></i> Emerald Forest</button>
+                            <button class="btn-secondary" onclick="setUITheme('ocean')" style="display:flex; align-items:center; justify-content:center; gap:8px; padding:10px; border-radius:8px; cursor:pointer; background: rgba(14, 165, 233, 0.08); border: 1px solid rgba(14, 165, 233, 0.2); color: #0ea5e9; font-size: 12px; font-weight: 600;"><i data-feather="droplet" width="14"></i> Ocean Teal</button>
+                            <button class="btn-secondary" onclick="setUITheme('sunset')" style="display:flex; align-items:center; justify-content:center; gap:8px; padding:10px; border-radius:8px; cursor:pointer; background: rgba(249, 115, 22, 0.08); border: 1px solid rgba(249, 115, 22, 0.2); color: #f97316; font-size: 12px; font-weight: 600;"><i data-feather="sunset" width="14"></i> Sunset Crimson</button>
+                            <button class="btn-secondary" onclick="setUITheme('royal')" style="display:flex; align-items:center; justify-content:center; gap:8px; padding:10px; border-radius:8px; cursor:pointer; background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.2); color: #a855f7; font-size: 12px; font-weight: 600;"><i data-feather="award" width="14"></i> Royal Lavender</button>
+                            <button class="btn-secondary" onclick="setUITheme('gold')" style="display:flex; align-items:center; justify-content:center; gap:8px; padding:10px; border-radius:8px; cursor:pointer; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.2); color: #d97706; font-size: 12px; font-weight: 600;"><i data-feather="star" width="14"></i> Gold Obsidian</button>
+                            <button class="btn-secondary" onclick="setUITheme('moonlight')" style="display:flex; align-items:center; justify-content:center; gap:8px; padding:10px; border-radius:8px; cursor:pointer; background: rgba(226, 232, 240, 0.08); border: 1px solid rgba(226, 232, 240, 0.2); color: #e2e8f0; font-size: 12px; font-weight: 600;"><i data-feather="moon" width="14"></i> Moonlight Chat</button>
+                        </div>
+                    </div>
+                    
+                    <div class="settings-group" style="margin-top: 24px;">
+                        <h4 style="margin-bottom: 10px;">Extra Features</h4>
+                        <button class="btn-secondary" style="width: 100%; padding: 10px; border-radius: 8px; color: #ef4444; border-color: rgba(239, 68, 68, 0.3); cursor: pointer;" onclick="clearChat(); closeModal(); showToast('All conversations cleared!');">Clear All Conversations</button>
+                    </div>
+                `;
+                setTimeout(populateVoices, 50);
+            } else if (type === 'documents') {
+                title.innerText = 'Workspace Documents';
+                
+                // Show loading state first
+                body.innerHTML = `
+                    <div style="display:flex; justify-content:center; padding: 30px;">
+                        <i data-feather="loader" class="spin-icon" style="color:#6366f1;"></i>
+                    </div>
+                `;
+                modal.classList.add('active');
+                feather.replace();
+                
+                // Fetch user documents dynamically
+                fetch("/get_documents")
+                    .then(res => res.json())
+                    .then(data => {
+                        let html = `<div class="doc-list" style="display:flex; flex-direction:column; gap:10px; max-height:300px; overflow-y:auto; padding-right:5px;">`;
+                        
+                        if(data.documents && data.documents.length > 0) {
+                            data.documents.forEach(doc => {
+                                let icon = 'file-text';
+                                if(doc.name.toLowerCase().endsWith('.pdf')) icon = 'file';
+                                else if(doc.name.toLowerCase().endsWith('.csv') || doc.name.toLowerCase().endsWith('.xlsx')) icon = 'bar-chart-2';
+                                else if(doc.name.toLowerCase().match(/\.(jpg|jpeg|png)$/)) icon = 'image';
+                                
+                                html += `
+                                    <div onclick="window.currentUploadedFilename = '${doc.name}'; showToast('Now focusing on: ${doc.name}'); closeModal();" style="display:flex; justify-content:space-between; padding:12px; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); border-radius:12px; align-items:center; cursor:pointer;">
+                                        <div style="display:flex; align-items:center; gap:10px; overflow:hidden;">
+                                            <i data-feather="${icon}" style="color:#6366f1; min-width:16px;"></i> 
+                                            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:220px; color:var(--text-color, #1e293b); font-weight: 500;">${doc.name}</span>
+                                        </div>
+                                        <span style="font-size:12px; color:var(--text-muted); min-width:60px; text-align:right;">${(doc.size / (1024*1024)).toFixed(2)} MB</span>
+                                    </div>
+                                `;
+                            });
+                        } else {
+                            html += `
+                                <div style="text-align:center; padding:30px 10px;">
+                                    <i data-feather="inbox" style="color:#94a3b8; width:32px; height:32px; margin-bottom:10px;"></i>
+                                    <p style="color:var(--text-muted); font-size:14px;">No documents uploaded yet.</p>
+                                </div>
+                            `;
+                        }
+                        
+                        html += `</div>
+                        <button class="btn-primary" style="margin-top: 20px; width: 100%; padding:12px; border-radius:12px; cursor:pointer; border:none; background:linear-gradient(135deg, #6366f1, #a855f7); color:white; font-weight:600;" onclick="document.getElementById('document').click(); closeModal();">Upload New Document</button>`;
+                        
+                        body.innerHTML = html;
+                        feather.replace();
+                    })
+                    .catch(() => {
+                        body.innerHTML = `<p style="color:#ef4444; padding:20px;">Failed to load documents.</p>`;
+                    });
+                return; // Return early so we don't trigger feather.replace() on empty body below
+            } else if (type === 'chats') {
+                title.innerText = 'Recent Chats';
+                body.innerHTML = `<p style="color:var(--text-muted); font-size:14px;">Your recent chat sessions will appear here.</p>`;
+            } else if (type === 'history') {
+                title.innerText = 'Activity History';
+                body.innerHTML = `<p style="color:var(--text-muted); font-size:14px;">Detailed history logs will appear here.</p>`;
+            }
+            
+            feather.replace();
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('app-modal').classList.remove('active');
+        }
+
+        function setUITheme(theme) {
+            // Remove all existing theme classes from body
+            document.body.classList.remove('dark-mode', 'theme-cyberpunk', 'theme-emerald', 'theme-ocean', 'theme-sunset', 'theme-royal', 'theme-gold', 'theme-moonlight');
+            
+            // Add selected theme class
+            if (theme === 'dark') {
+                document.body.classList.add('dark-mode');
+                showToast('Dark Glass Applied');
+            } else if (theme === 'cyberpunk') {
+                document.body.classList.add('theme-cyberpunk');
+                showToast('Cyberpunk Neon Theme Activated! ⚡');
+            } else if (theme === 'emerald') {
+                document.body.classList.add('theme-emerald');
+                showToast('Emerald Forest Theme Activated! 🌲');
+            } else if (theme === 'ocean') {
+                document.body.classList.add('theme-ocean');
+                showToast('Ocean Teal Theme Activated! 🌊');
+            } else if (theme === 'sunset') {
+                document.body.classList.add('theme-sunset');
+                showToast('Sunset Crimson Theme Activated! 🌇');
+            } else if (theme === 'royal') {
+                document.body.classList.add('theme-royal');
+                showToast('Royal Lavender Theme Activated! 👑');
+            } else if (theme === 'gold') {
+                document.body.classList.add('theme-gold');
+                showToast('Gold Obsidian Theme Activated! ✨');
+            } else if (theme === 'moonlight') {
+                document.body.classList.add('theme-moonlight');
+                showToast('Moonlight Chat Activated! 🌙');
+            } else {
+                // Light mode is default
+                showToast('Light Glass Applied');
+            }
+            
+            // Save to localStorage
+            localStorage.setItem('aura-ui-mode', theme);
+            
+            // Sync header icon if present
+            const icon = document.getElementById('theme-icon');
+            if(icon) {
+                if (theme === 'light') {
+                    icon.setAttribute('data-feather', 'moon');
+                } else {
+                    icon.setAttribute('data-feather', 'sun');
+                }
+            }
+            feather.replace();
+        }
+
+        // Backwards compatibility
+        function setTheme(mode) {
+            setUITheme(mode);
+        }
+
+        function setWallpaper(url) {
+            const inbox = document.querySelector('.main-content');
+            if(url === 'none') {
+                inbox.style.background = 'rgba(255,255,255,0.05)';
+            } else {
+                inbox.style.backgroundImage = `url('${url}')`;
+                inbox.style.backgroundSize = 'cover';
+                inbox.style.backgroundPosition = 'center';
+                inbox.style.backgroundRepeat = 'no-repeat';
+                inbox.style.backgroundAttachment = 'fixed';
+            }
+            localStorage.setItem('aura-wallpaper', url);
+            showToast('Wallpaper Updated in Chat Window!');
+        }
+
+        // Load saved preferences on startup
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedMode = localStorage.getItem('aura-ui-mode');
+            if(savedMode) setUITheme(savedMode);
+            
+            const savedWP = localStorage.getItem('aura-wallpaper');
+            if(savedWP) {
+                const inbox = document.querySelector('.main-content');
+                if(savedWP === 'none') {
+                    inbox.style.background = 'rgba(255,255,255,0.05)';
+                } else {
+                    inbox.style.backgroundImage = `url('${savedWP}')`;
+                    inbox.style.backgroundSize = 'cover';
+                    inbox.style.backgroundPosition = 'center';
+                    inbox.style.backgroundRepeat = 'no-repeat';
+                    inbox.style.backgroundAttachment = 'fixed';
+                }
+            }
+
+            // Generate dynamic time-based greeting with username
+            try {
+                const username = "{{ username }}";
+                const hour = new Date().getHours();
+                let greetingText = "";
+                let greetingSubtitle = "";
+                let greetingIcon = "sun";
+                let iconColor = "#f59e0b"; // Warm Orange
+                let subtitleGradient = "linear-gradient(120deg, #38bdf8, #cbd5e1)";
+                
+                if (hour >= 5 && hour < 12) {
+                    greetingText = "Rise & Shine, " + username;
+                    greetingSubtitle = "🌅 Sunrise Synergy";
+                    greetingIcon = "sunrise";
+                    iconColor = "#f59e0b"; // Warm amber
+                    subtitleGradient = "linear-gradient(120deg, #fbbf24, #f59e0b)";
+                } else if (hour >= 12 && hour < 17) {
+                    greetingText = "Stay Inspired, " + username;
+                    greetingSubtitle = "☀️ Golden Hour Focus";
+                    greetingIcon = "sun";
+                    iconColor = "#f97316"; // Volcanic orange
+                    subtitleGradient = "linear-gradient(120deg, #f97316, #fb923c)";
+                } else if (hour >= 17 && hour < 22) {
+                    greetingText = "Twilight Thoughts, " + username;
+                    greetingSubtitle = "🌇 Dusk Muse";
+                    greetingIcon = "sunset";
+                    iconColor = "#a855f7"; // Sunset Purple
+                    subtitleGradient = "linear-gradient(120deg, #c084fc, #a855f7)";
+                } else {
+                    greetingText = "Midnight Genius, " + username;
+                    greetingSubtitle = "🌙 Moonlight Chat";
+                    greetingIcon = "moon";
+                    iconColor = "#38bdf8"; // Moonlight Cyan
+                    subtitleGradient = "linear-gradient(120deg, #38bdf8, #cbd5e1)";
+                }
+                
+                const greetTextEl = document.getElementById("welcome-greeting-text");
+                const greetIconEl = document.getElementById("welcome-greeting-icon");
+                const greetSubEl = document.getElementById("welcome-greeting-subtitle");
+                
+                if (greetTextEl && greetIconEl) {
+                    greetTextEl.innerText = greetingText;
+                    greetIconEl.setAttribute("data-feather", greetingIcon);
+                    greetIconEl.style.color = iconColor;
+                }
+                
+                if (greetSubEl) {
+                    greetSubEl.innerHTML = greetingSubtitle;
+                    greetSubEl.style.background = subtitleGradient;
+                    greetSubEl.style.webkitBackgroundClip = "text";
+                    greetSubEl.style.webkitTextFillColor = "transparent";
+                }
+                
+                feather.replace();
+            } catch (greetError) {
+                console.error("Error setting dynamic greeting:", greetError);
+            }
+        });
+
+        // Custom Wallpaper Upload Logic
+        function uploadCustomWallpaper(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    setWallpaper(e.target.result);
+                    // Save custom base64 wallpaper to localStorage so it persists!
+                    localStorage.setItem('aura-wallpaper', e.target.result);
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Profile Picture Upload Updated for Modal
+        function updateProfilePic(event) {
+            const file = event.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('user-avatar').src = e.target.result;
+                    const preview = document.getElementById('settings-avatar-preview');
+                    if(preview) preview.src = e.target.result;
+                    showToast("Profile Picture Updated!");
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Message actions implementation (Copy, Feedback, Read Aloud)
+        function copyAction(el) {
+            const msgText = el.closest('.message').querySelector('.message-text').innerText;
+            navigator.clipboard.writeText(msgText).then(() => {
+                showToast("📋 Copied to clipboard!");
+            }).catch(() => {
+                showToast("❌ Copy failed");
+            });
+        }
+        
+        function speakAction(el) {
+            if (!window.speechSynthesis) {
+                showToast("❌ Text-to-speech not supported on this browser.");
+                return;
+            }
+            const synth = window.speechSynthesis;
+            const msgText = el.closest('.message').querySelector('.message-text').innerText;
+            
+            if (synth.speaking) {
+                synth.cancel();
+                showToast("🔇 Reading stopped");
+            } else {
+                const cleanText = msgText.replace(/[*#_`]/g, '');
+                const utterance = new SpeechSynthesisUtterance(cleanText);
+                utterance.lang = 'en-IN';
+                synth.speak(utterance);
+                showToast("🔊 Reading aloud...");
+            }
+        }
+        
+        function likeAction(el) {
+            el.style.color = '#10b981';
+            showToast("👍 Feedback recorded, thank you!");
+        }
+        
+        function dislikeAction(el) {
+            el.style.color = '#ef4444';
+            showToast("👎 Feedback recorded, thank you!");
+        }
+        
+        function submitSuggestion(text) {
+            questionInput.value = text;
+            chatForm.dispatchEvent(new Event('submit'));
+        }
+
+        // Feature: Drag and Drop Upload
+        function setupDragAndDrop() {
+            const app = document.querySelector('.app-container');
+            const fileInput = document.getElementById('document');
+
+            app.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                app.classList.add('drag-active');
+            });
+
+            app.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                app.classList.remove('drag-active');
+            });
+
+            app.addEventListener('drop', (e) => {
+                e.preventDefault();
+                app.classList.remove('drag-active');
+                if(e.dataTransfer.files.length) {
+                    fileInput.files = e.dataTransfer.files;
+                    submitUpload();
+                }
+            });
+        }
+    </script>
+    <style>
+        @keyframes pulse {
+            0%, 100% { opacity: 0.4; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1); }
+        }
+        
+        .spin-icon {
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</body>
+</html>

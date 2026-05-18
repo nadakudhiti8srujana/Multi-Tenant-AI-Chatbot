@@ -1,0 +1,27 @@
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python Cache & compiled files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Local databases, models and user uploads
+database.db
+uploads/
+chroma_db/
+
+# Secrets and credentials
+.env
+.flaskenv
+
+# OS specific files
+.DS_Store
+Thumbs.db
+desktop.ini

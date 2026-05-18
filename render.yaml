@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: enterprise-ai-chatbot
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SECRET_KEY
+        value: "hackathon_secret_key"
+      - key: HF_TOKEN
+        sync: false

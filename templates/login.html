@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome Back | Login</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/auth.css?v=5">
+    <script src="https://unpkg.com/feather-icons"></script>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-icon-wrapper">
+                <i data-feather="lock"></i>
+            </div>
+            <h1>Welcome Back</h1>
+            <p>Sign in to your account</p>
+
+            <form action="/login" method="POST">
+                <div class="input-group">
+                    <i data-feather="user"></i>
+                    <input type="text" name="username" placeholder="Email or Username" required>
+                </div>
+                
+                <div class="input-group">
+                    <i data-feather="lock"></i>
+                    <input type="password" name="password" placeholder="Password" required>
+                    <i data-feather="eye" class="eye-icon"></i>
+                </div>
+
+                <div class="auth-options">
+                    <label class="checkbox-container">
+                        <input type="checkbox">
+                        <span class="checkmark"></span>
+                        Remember me
+                    </label>
+                    <a href="#" class="forgot-link">Forgot Password?</a>
+                </div>
+
+                <button type="submit" class="btn-primary">Login</button>
+            </form>
+
+            <div class="divider">
+                <span>or continue with</span>
+            </div>
+
+            <div class="social-logins" style="flex-direction: column;">
+                <button type="button" onclick="fakeGoogleLogin()" class="social-btn" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; background: rgba(255,255,255,0.9); color: #0f172a; font-weight: 600; padding: 12px; border-radius: 12px; border: none; cursor: pointer;">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" width="20" height="20">
+                    Continue with Google
+                </button>
+            </div>
+            
+            <script>
+                function fakeGoogleLogin() {
+                    const email = prompt("Google Sign-In\n\nChoose an account to continue to Enterprise AI Chatbot:\n\n1. user@gmail.com\n2. Use another account\n\n(Type an email or hit OK to continue)");
+                    if(email !== null) {
+                        window.location.href='/google-login';
+                    }
+                }
+            </script>
+
+            <p class="auth-footer">Don't have an account? <a href="/register">Sign Up</a></p>
+        </div>
+    </div>
+    <script>
+        feather.replace();
+    </script>
+</body>
+</html>

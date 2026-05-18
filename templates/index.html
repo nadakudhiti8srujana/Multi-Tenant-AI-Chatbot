@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise AI Chatbot - Multi-Tenant Platform</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/feather-icons"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        
+        body {
+            background: url('/static/bg-magical.png') center/cover no-repeat fixed;
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Navbar */
+        .premium-navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 50px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            position: fixed;
+            top: 0; width: 100%; z-index: 100;
+        }
+
+        .nav-brand {
+            font-size: 24px;
+            font-weight: 700;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-icon {
+            color: #a855f7;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 15px;
+        }
+
+        .nav-btn {
+            text-decoration: none;
+            padding: 10px 24px;
+            border-radius: 50px;
+            font-weight: 500;
+            font-size: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .login-btn {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .login-btn:hover { background: rgba(255, 255, 255, 0.2); }
+
+        .register-btn {
+            color: #fff;
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            box-shadow: 0 4px 15px rgba(168, 85, 247, 0.3);
+        }
+        .register-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(168, 85, 247, 0.4); }
+
+        /* Landing Page Hero */
+        .landing-container {
+            padding-top: 140px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            min-height: 100vh;
+        }
+
+        .hero-section {
+            max-width: 900px;
+            padding: 0 20px;
+            animation: fadeIn 1s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hero-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 50px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #d8b4fe;
+            margin-bottom: 25px;
+            backdrop-filter: blur(10px);
+        }
+
+        .hero-title {
+            font-size: 64px;
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 20px;
+            color: #fff;
+            letter-spacing: -1px;
+            text-shadow: 0 4px 15px rgba(0,0,0,0.6);
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #d8b4fe, #a5b4fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+        }
+
+        .hero-subtitle {
+            font-size: 20px;
+            color: rgba(255,255,255,0.95);
+            margin-bottom: 40px;
+            line-height: 1.6;
+            max-width: 700px;
+            margin-left: auto; margin-right: auto;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-bottom: 60px;
+        }
+
+        .btn-primary {
+            text-decoration: none;
+            padding: 16px 32px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            color: white;
+            font-weight: 600;
+            font-size: 16px;
+            box-shadow: 0 10px 25px rgba(168, 85, 247, 0.3);
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 15px 30px rgba(168, 85, 247, 0.4); }
+
+        .btn-secondary {
+            text-decoration: none;
+            padding: 16px 32px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-weight: 600;
+            font-size: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        .btn-secondary:hover { background: rgba(255, 255, 255, 0.2); transform: translateY(-3px); }
+
+        /* Glass Mockup */
+        .hero-image-wrapper {
+            perspective: 1000px;
+            margin-bottom: 50px;
+        }
+
+        .glass-mockup {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3), inset 0 0 0 1px rgba(255,255,255,0.1);
+            transform: rotateX(5deg);
+            transition: transform 0.5s ease;
+            text-align: left;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .glass-mockup:hover { transform: rotateX(0deg); }
+
+        .mockup-header {
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+        }
+        .mockup-dots span {
+            display: inline-block;
+            width: 12px; height: 12px; border-radius: 50%;
+            margin-right: 8px;
+        }
+        .mockup-dots span:nth-child(1) { background: #ef4444; }
+        .mockup-dots span:nth-child(2) { background: #f59e0b; }
+        .mockup-dots span:nth-child(3) { background: #10b981; }
+
+        .mockup-title { flex: 1; text-align: center; font-size: 14px; font-weight: 500; color: rgba(255,255,255,0.7); }
+
+        .mockup-body { display: flex; flex-direction: column; gap: 16px; padding: 10px; }
+        .mockup-message { padding: 14px 20px; border-radius: 16px; font-size: 14px; max-width: 80%; line-height: 1.5; }
+        .mockup-message.user { background: linear-gradient(135deg, #6366f1, #a855f7); color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+        .mockup-message.ai { background: rgba(255,255,255,0.85); color: #0f172a; align-self: flex-start; border-bottom-left-radius: 4px; }
+
+        @media (max-width: 768px) {
+            .hero-title { font-size: 42px; }
+            .hero-actions { flex-direction: column; }
+            .premium-navbar { padding: 15px 20px; }
+        }
+    </style>
+</head>
+<body>
+    
+    <nav class="premium-navbar">
+        <div class="nav-brand">
+            <i data-feather="cpu" class="brand-icon"></i>
+            <span class="brand-text">Aura AI</span>
+        </div>
+        <div class="nav-links">
+            <a href="/login" class="nav-btn login-btn">Login</a>
+            <a href="/register" class="nav-btn register-btn">Register</a>
+        </div>
+    </nav>
+
+    <div class="landing-container">
+        <div class="hero-section">
+            <div class="hero-badge">New: GPT-4 Class Intelligence & Multimodal Vision</div>
+            <h1 class="hero-title">The Future of <span class="gradient-text">Enterprise AI</span></h1>
+            <p class="hero-subtitle">
+                Deploy a secure, multi-tenant AI workspace. 
+                Experience seamless document understanding, PPT parsing, live voice AI, and multi-language support.
+            </p>
+            <div class="hero-actions">
+                <a href="/register" class="btn-primary">Start Your Free Trial</a>
+                <a href="/login" class="btn-secondary">View Demo</a>
+            </div>
+            
+            <div class="hero-image-wrapper">
+                <div class="glass-mockup">
+                    <div class="mockup-header">
+                        <div class="mockup-dots"><span></span><span></span><span></span></div>
+                        <div class="mockup-title">Aura Workspace</div>
+                    </div>
+                    <div class="mockup-body">
+                        <div class="mockup-message user">Can you summarize the Q3 strategy PPT in Telugu and read it aloud?</div>
+                        <div class="mockup-message ai">తప్పకుండా! క్యూ3 వ్యూహం ప్రధానంగా కొత్త మార్కెట్ల విస్తరణపై దృష్టి సారిస్తుంది. లాభాలు 15% పెరిగే అవకాశం ఉంది... <br><br><span style="color: #6366f1; font-weight: 600; font-size: 12px; display: flex; align-items: center; gap: 4px; margin-top: 8px;"><i data-feather="volume-2" width="14" height="14"></i> Audio Playing...</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        feather.replace();
+    </script>
+</body>
+</html>

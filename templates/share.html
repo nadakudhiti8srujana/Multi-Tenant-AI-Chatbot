@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shared Chat - Enterprise AI</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://unpkg.com/feather-icons"></script>
+    <style>
+        .share-container {
+            max-width: 800px;
+            margin: 40px auto;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(255,255,255,0.4);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.15);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 80px);
+        }
+        .share-header {
+            padding: 24px;
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .share-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+        }
+        .share-footer {
+            padding: 20px;
+            text-align: center;
+            background: rgba(0,0,0,0.02);
+            border-top: 1px solid rgba(0,0,0,0.05);
+            font-size: 14px;
+            color: #64748b;
+        }
+        .ai-badge {
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 50px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        body.dark-mode .share-container {
+            background: rgba(15, 23, 42, 0.85);
+            border-color: rgba(255,255,255,0.1);
+        }
+        body.dark-mode .share-header h2 {
+            color: #f8fafc !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="share-container">
+        <div class="share-header">
+            <div>
+                <h2 style="font-size: 18px; font-weight: 600; color: #1e293b; display: flex; align-items: center; gap: 8px;">
+                    <i data-feather="message-circle" style="color: #6366f1;"></i> 
+                    Shared Conversation
+                </h2>
+                <div style="font-size: 13px; color: #64748b; margin-top: 4px;">From {{ tenant }} Workspace</div>
+            </div>
+            <span class="ai-badge">Enterprise AI</span>
+        </div>
+        
+        <div class="share-messages">
+            {% for log in logs %}
+            <div class="user-message message" style="animation: none;">
+                {{ log[0] }}
+            </div>
+            <div class="bot-message message" style="animation: none;">
+                <div class="message-text raw-text" style="display:none;">{{ log[1] }}</div>
+                <div class="message-text formatted-text"></div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="share-footer">
+            Shared via <a href="/" style="color: #6366f1; text-decoration: none; font-weight: 500;">Enterprise AI Platform</a>
+        </div>
+    </div>
+    
+    <script>
+        feather.replace();
+        
+        // Format text properly
+        document.querySelectorAll('.bot-message').forEach(el => {
+            let text = el.querySelector('.raw-text').innerText;
+            // Clean up literal \n to <br> and bold markdown (**text**) to HTML <b>text</b>
+            let formatted = text.replace(/\\n/g, '<br>').replace(/\n/g, '<br>');
+            formatted = formatted.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
+            el.querySelector('.formatted-text').innerHTML = formatted;
+        });
+        
+        // Check system theme to match viewer's preference
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.body.classList.add('dark-mode');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Admin Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/feather-icons"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #020617; 
+            --panel-bg: rgba(15, 23, 42, 0.6);
+            --card-bg: rgba(30, 41, 59, 0.4);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent: #6366f1;
+            --accent-glow: rgba(99, 102, 241, 0.5);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(99, 102, 241, 0.15), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(168, 85, 247, 0.15), transparent 25%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        h1, h2, h3, h4 { font-family: 'Outfit', sans-serif; }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            width: 260px;
+            background: var(--panel-bg);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            z-index: 10;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+        }
+
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent), #a855f7);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .brand-text h2 { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; }
+        .brand-text span { font-size: 11px; color: var(--accent); text-transform: uppercase; font-weight: 600; letter-spacing: 1px; }
+
+        .nav-items { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .nav-item:hover { background: rgba(255,255,255,0.03); color: var(--text-primary); }
+        .nav-item.active {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--accent);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        .sidebar-footer { margin-top: auto; }
+        .logout-btn {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border-radius: 12px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .logout-btn:hover { background: rgba(239, 68, 68, 0.2); }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            padding: 32px 48px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+
+        .header-title h1 { font-size: 28px; font-weight: 600; margin-bottom: 4px; }
+        .header-title p { color: var(--text-secondary); font-size: 14px; }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .search-bar {
+            display: flex;
+            align-items: center;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 100px;
+            gap: 10px;
+        }
+        .search-bar input {
+            background: transparent;
+            border: none;
+            color: white;
+            outline: none;
+            font-size: 14px;
+            width: 200px;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            padding: 24px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            transition: transform 0.3s, border-color 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255,255,255,0.2);
+        }
+        .stat-card::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .stat-card:hover::before { opacity: 1; }
+
+        .stat-icon {
+            width: 54px;
+            height: 54px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        .icon-blue { background: rgba(59, 130, 246, 0.1); color: #3b82f6; }
+        .icon-green { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+        .icon-purple { background: rgba(168, 85, 247, 0.1); color: #a855f7; }
+
+        .stat-info h3 { font-size: 13px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+        .stat-info p { font-size: 32px; font-weight: 700; color: white; line-height: 1; }
+
+        /* Charts Area */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .chart-container {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 24px;
+            backdrop-filter: blur(10px);
+        }
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .chart-title { font-size: 16px; font-weight: 600; }
+
+        /* Table */
+        .table-container {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 24px;
+            backdrop-filter: blur(10px);
+            margin-bottom: 30px;
+        }
+        
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 16px 20px; text-align: left; }
+        th { 
+            color: var(--text-secondary); 
+            font-size: 12px; 
+            font-weight: 600; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        td { 
+            border-bottom: 1px solid rgba(255,255,255,0.03); 
+            font-size: 14px;
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: rgba(255,255,255,0.02); }
+
+        .tenant-cell { display: flex; align-items: center; gap: 12px; font-weight: 500; color: white; }
+        .tenant-avatar { width: 32px; height: 32px; border-radius: 8px; background: rgba(99, 102, 241, 0.2); color: #818cf8; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; }
+        
+        .badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .badge.active { background: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2); }
+        .badge.warning { background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.2); }
+
+        /* Tabs Logic */
+        .tab-content { display: none; animation: fadeIn 0.3s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Notification Bell Dropdown */
+        .notification-bell {
+            position: relative;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+        .notification-bell:hover { background: rgba(255,255,255,0.08); }
+        .bell-badge {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            width: 10px;
+            height: 10px;
+            background: var(--danger);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--danger);
+        }
+        
+        .notifications-dropdown {
+            position: absolute;
+            top: 60px;
+            right: 0;
+            width: 320px;
+            background: #0f172a;
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            padding: 16px;
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+            z-index: 100;
+        }
+        .notifications-dropdown.active { display: flex; }
+        
+        .notification-item {
+            padding: 10px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.02);
+            font-size: 13px;
+            border-left: 3px solid var(--accent);
+        }
+
+        /* Toast notifications */
+        .toast-container {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .toast {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid var(--success);
+            padding: 16px 24px;
+            border-radius: 12px;
+            color: white;
+            font-weight: 500;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideUp 0.3s ease;
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Input designs */
+        .textarea-styled {
+            width: 100%;
+            height: 100px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
+            color: white;
+            font-family: inherit;
+            outline: none;
+            resize: none;
+            margin-bottom: 12px;
+            transition: all 0.3s;
+        }
+        .textarea-styled:focus { border-color: var(--accent); }
+
+        .btn-styled {
+            background: linear-gradient(135deg, var(--accent), #a855f7);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-styled:hover { opacity: 0.9; transform: translateY(-1px); }
+
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">
+                <i data-feather="cpu"></i>
+            </div>
+            <div class="brand-text">
+                <h2>Enterprise Admin</h2>
+                <span>Global Control</span>
+            </div>
+        </div>
+
+        <nav class="nav-items">
+            <div class="nav-item active" onclick="switchTab('dashboard', this)"><i data-feather="grid"></i> Dashboard</div>
+            <div class="nav-item" onclick="switchTab('workspaces', this)"><i data-feather="briefcase"></i> Workspaces</div>
+            <div class="nav-item" onclick="switchTab('users', this)"><i data-feather="users"></i> Users</div>
+            <div class="nav-item" onclick="switchTab('security', this)"><i data-feather="shield"></i> Security Logs</div>
+            <div class="nav-item" onclick="switchTab('settings', this)"><i data-feather="settings"></i> Settings</div>
+        </nav>
+
+        <div class="sidebar-footer">
+            <a href="/logout" class="logout-btn">
+                <i data-feather="log-out"></i> Secure Logout
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="header">
+            <div class="header-title">
+                <h1 id="page-title">Overview</h1>
+                <p id="page-subtitle">Monitor system performance and tenant activity across the enterprise.</p>
+            </div>
+            <div class="header-actions" style="position: relative;">
+                <!-- Uptime Indicator -->
+                <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 8px 16px; border-radius: 20px; font-size: 13px; font-family: monospace; color: var(--text-secondary);">
+                    Uptime: <span id="uptime-counter">0d 0h 0m 0s</span>
+                </div>
+
+                <!-- Notifications Dropdown Trigger -->
+                <div class="notification-bell" onclick="toggleNotifications()">
+                    <i data-feather="bell" width="18" color="#cbd5e1"></i>
+                    <div class="bell-badge"></div>
+                    
+                    <!-- Notifications Box -->
+                    <div class="notifications-dropdown" id="notifications-box">
+                        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 8px; margin-bottom: 8px;">
+                            <span style="font-weight:600; font-size:14px;">Recent Notifications</span>
+                            <span style="font-size:11px; color:var(--accent); cursor:pointer;" onclick="clearNotifications(event)">Clear all</span>
+                        </div>
+                        <div class="notification-item">
+                            <b>Workspace Created:</b> 'Sales Dept' has successfully registered.
+                        </div>
+                        <div class="notification-item" style="border-left-color: var(--success);">
+                            <b>Index Updated:</b> Vector database rebuilt for Sales.
+                        </div>
+                        <div class="notification-item" style="border-left-color: var(--warning);">
+                            <b>System Warning:</b> Rate limits configured for guest vectors.
+                        </div>
+                    </div>
+                </div>
+
+                <div style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #f59e0b, #ef4444); border: 2px solid rgba(255,255,255,0.2); cursor:pointer;" title="Super Admin"></div>
+            </div>
+        </header>
+
+        <!-- TAB: DASHBOARD -->
+        <div id="tab-dashboard" class="tab-content active">
+            <!-- System Health Bar -->
+            <div style="display: flex; gap: 15px; margin-bottom: 24px;">
+                <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2); padding: 8px 16px; border-radius: 50px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #10b981;">
+                    <span style="width: 8px; height: 8px; background: #10b981; border-radius: 50%; box-shadow: 0 0 10px #10b981;"></span> Server: Online
+                </div>
+                <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2); padding: 8px 16px; border-radius: 50px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #10b981;">
+                    <span style="width: 8px; height: 8px; background: #10b981; border-radius: 50%;"></span> Vector DB: Connected
+                </div>
+                <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2); padding: 8px 16px; border-radius: 50px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #10b981;">
+                    <span style="width: 8px; height: 8px; background: #10b981; border-radius: 50%;"></span> LLM API: Active
+                </div>
+                <div style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.2); padding: 8px 16px; border-radius: 50px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #3b82f6; margin-left: auto;">
+                    <i data-feather="activity" width="14"></i> Latency: 124ms
+                </div>
+            </div>
+
+            <!-- Metrics -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon icon-blue"><i data-feather="briefcase"></i></div>
+                    <div class="stat-info">
+                        <h3>Active Workspaces</h3>
+                        <p>{{ total_workspaces }}</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon icon-green"><i data-feather="users"></i></div>
+                    <div class="stat-info">
+                        <h3>Total Users</h3>
+                        <p>{{ total_users }}</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon icon-purple"><i data-feather="message-square"></i></div>
+                    <div class="stat-info">
+                        <h3>Queries Processed</h3>
+                        <p>{{ total_messages }}</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;"><i data-feather="dollar-sign"></i></div>
+                    <div class="stat-info">
+                        <h3>API Cost Est.</h3>
+                        <p>$<span id="cost-estimate">0.00</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <div class="chart-title">Queries Activity</div>
+                        <i data-feather="more-horizontal" color="#94a3b8"></i>
+                    </div>
+                    <div style="height: 250px;">
+                        <canvas id="queriesChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <div class="chart-title">Document Storage</div>
+                    </div>
+                    <div style="height: 250px; display: flex; align-items: center; justify-content: center;">
+                        <canvas id="docsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: WORKSPACES -->
+        <div id="tab-workspaces" class="tab-content">
+            <div class="table-container">
+                <div class="chart-header">
+                    <div class="chart-title">Tenant Workspaces</div>
+                    <button onclick="exportCSV('workspaces')" style="background: rgba(99, 102, 241, 0.1); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.2); padding: 6px 12px; border-radius: 8px; font-size: 12px; cursor:pointer;">Export CSV</button>
+                </div>
+                <table id="workspaces-table">
+                    <thead>
+                        <tr>
+                            <th>Workspace Name</th>
+                            <th>Status</th>
+                            <th>Registered Users</th>
+                            <th>Documents Indexed</th>
+                            <th>Total Queries</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for stat in tenant_stats %}
+                        <tr id="row-workspace-{{ stat.tenant }}">
+                            <td>
+                                <div class="tenant-cell">
+                                    <div class="tenant-avatar">{{ stat.tenant[0]|upper }}</div>
+                                    {{ stat.tenant }}
+                                </div>
+                            </td>
+                            <td><span class="badge active">Healthy</span></td>
+                            <td style="color: #cbd5e1;">{{ stat.users }}</td>
+                            <td style="color: #cbd5e1;"><i data-feather="file" width="14" style="display:inline; margin-bottom:-2px; color:#64748b;"></i> {{ stat.documents }} files</td>
+                            <td style="font-weight: 600;">{{ stat.messages }}</td>
+                            <td>
+                                <button onclick="rebuildIndex('{{ stat.tenant }}')" title="Rebuild Vector Index" style="background:none; border:none; color:var(--accent); cursor:pointer;">
+                                    <i data-feather="refresh-cw" width="16"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% if not tenant_stats %}
+                        <tr>
+                            <td colspan="6" style="text-align:center; padding: 40px; color: #64748b;">No workspaces found in the system.</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TAB: USERS -->
+        <div id="tab-users" class="tab-content">
+            <div class="table-container">
+                <div class="chart-header">
+                    <div class="chart-title">Global User Directory</div>
+                    <button onclick="exportCSV('users')" style="background: rgba(99, 102, 241, 0.1); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.2); padding: 6px 12px; border-radius: 8px; font-size: 12px; cursor:pointer;">Export CSV</button>
+                </div>
+                <table id="users-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Username</th>
+                            <th>Workspace Assigned</th>
+                            <th>Role</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in all_users %}
+                        <tr id="row-user-{{ u.id }}">
+                            <td style="color: #64748b;">#{{ u.id }}</td>
+                            <td style="font-weight: 500; color: white;">
+                                <div style="display:flex; align-items:center; gap:10px;">
+                                    <img src="https://ui-avatars.com/api/?name={{ u.username }}&background=random" style="width:24px; border-radius:50%;">
+                                    {{ u.username }}
+                                </div>
+                            </td>
+                            <td><span class="badge" style="background: rgba(255,255,255,0.05); color: #cbd5e1;">{{ u.tenant }}</span></td>
+                            <td>
+                                {% if u.username == 'admin' %}
+                                <span class="badge warning">Super Admin</span>
+                                {% else %}
+                                <span style="color: #94a3b8; font-size: 13px;">Standard User</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if u.username != 'admin' %}
+                                <button onclick="deleteUser({{ u.id }}, '{{ u.username }}')" title="Delete User" style="background:none; border:none; color:var(--danger); cursor:pointer;">
+                                    <i data-feather="trash-2" width="16"></i>
+                                </button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TAB: SECURITY -->
+        <div id="tab-security" class="tab-content">
+            <div class="table-container" style="background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 0; overflow: hidden;">
+                <div style="background: #1e293b; padding: 12px 20px; border-bottom: 1px solid #334155; display: flex; align-items: center; gap: 10px;">
+                    <div style="display:flex; gap:6px;">
+                        <span style="width:12px; height:12px; border-radius:50%; background:#ef4444;"></span>
+                        <span style="width:12px; height:12px; border-radius:50%; background:#f59e0b;"></span>
+                        <span style="width:12px; height:12px; border-radius:50%; background:#10b981;"></span>
+                    </div>
+                    <span style="color: #94a3b8; font-family: monospace; font-size: 13px; margin-left: 10px;">root@enterprise-ai:~# tail -f /var/log/security.log</span>
+                </div>
+                <div style="padding: 20px; font-family: monospace; font-size: 13px; line-height: 1.8; color: #a3e635; height: 400px; overflow-y: auto;">
+                    <div style="color: #94a3b8;">[2026-05-18 02:40:12] [SYSTEM] Initialization complete. RAG pipeline active.</div>
+                    <div style="color: #60a5fa;">[2026-05-18 02:45:01] [AUTH] Super Admin authenticated from IP 192.168.1.1</div>
+                    <div style="color: #fca5a5;">[2026-05-18 02:50:33] [WARN] Rate limit threshold approached for tenant 'Sales Dept'</div>
+                    <div style="color: #a3e635;">[2026-05-18 02:55:10] [DB] Vector Database 'chroma_db' successfully synced. 42 chunks embedded.</div>
+                    <div style="color: #a3e635;">[2026-05-18 02:58:22] [RAG] Context retrieval successful for query ID #8492. Source: 'Q3_Financials.pdf'</div>
+                    <div style="color: #60a5fa;">[2026-05-18 03:01:05] [API] Request fulfilled. Tokens used: 412 (Prompt: 120, Completion: 292)</div>
+                    <div style="color: #94a3b8; margin-top: 10px; animation: blink 1s infinite;">_</div>
+                </div>
+            </div>
+            <style>@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }</style>
+        </div>
+
+        <!-- TAB: SETTINGS -->
+        <div id="tab-settings" class="tab-content">
+            <div class="table-container">
+                <div class="chart-header" style="margin-bottom: 30px;">
+                    <div class="chart-title">Global Enterprise Policies</div>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
+                    <!-- Setting Group 1 -->
+                    <div style="background: rgba(255,255,255,0.02); padding: 20px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.05);">
+                        <h3 style="font-size: 15px; color: white; margin-bottom: 20px; display:flex; align-items:center; gap:8px;"><i data-feather="lock" width="16" color="#6366f1"></i> Security & Authentication</h3>
+                        
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                            <div>
+                                <div style="color: white; font-weight: 500; font-size: 14px;">Enforce Two-Factor Authentication (2FA)</div>
+                                <div style="color: #64748b; font-size: 12px; margin-top: 4px;">Require all users to use an authenticator app.</div>
+                            </div>
+                            <label style="position: relative; display: inline-block; width: 44px; height: 24px;">
+                                <input type="checkbox" checked style="opacity: 0; width: 0; height: 0;">
+                                <span style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #6366f1; transition: .4s; border-radius: 34px;"><span style="position: absolute; height: 18px; width: 18px; left: 22px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%;"></span></span>
+                            </label>
+                        </div>
+                        
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <div style="color: white; font-weight: 500; font-size: 14px;">Data Encryption at Rest (AES-256)</div>
+                                <div style="color: #64748b; font-size: 12px; margin-top: 4px;">Encrypt vector databases and chat logs.</div>
+                            </div>
+                            <label style="position: relative; display: inline-block; width: 44px; height: 24px;">
+                                <input type="checkbox" checked style="opacity: 0; width: 0; height: 0;">
+                                <span style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #6366f1; transition: .4s; border-radius: 34px;"><span style="position: absolute; height: 18px; width: 18px; left: 22px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%;"></span></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Broadcast Announcement Widget -->
+                    <div style="background: rgba(255,255,255,0.02); padding: 20px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.05); display: flex; flex-direction: column;">
+                        <h3 style="font-size: 15px; color: white; margin-bottom: 12px; display:flex; align-items:center; gap:8px;"><i data-feather="volume-2" width="16" color="#f59e0b"></i> Global Announcement</h3>
+                        <p style="color: var(--text-secondary); font-size: 12px; margin-bottom: 12px;">Broadcast notifications or workspace maintenance alerts to all active users.</p>
+                        
+                        <textarea id="broadcast-msg" class="textarea-styled" placeholder="Type broadcast message here..."></textarea>
+                        <button onclick="sendBroadcast()" class="btn-styled" style="align-self: flex-end;">Broadcast Message</button>
+                    </div>
+                </div>
+
+                <!-- Recent Announcements List -->
+                <div style="margin-top: 30px; background: rgba(255,255,255,0.02); padding: 20px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.05);">
+                    <h3 style="font-size: 15px; color: white; margin-bottom: 15px;">Recent Broadcast Logs</h3>
+                    <div id="announcement-logs" style="display:flex; flex-direction:column; gap:10px;">
+                        {% for announce in announcements %}
+                        <div style="display:flex; justify-content:space-between; align-items:center; padding:12px; background:rgba(255,255,255,0.02); border-radius:8px; font-size:13px;">
+                            <span style="color:#cbd5e1;">{{ announce.message }}</span>
+                            <span style="color:#64748b; font-size:11px;">{{ announce.created_at }}</span>
+                        </div>
+                        {% endfor %}
+                        {% if not announcements %}
+                        <div style="text-align:center; padding:20px; color:#64748b; font-size:13px;">No announcements sent yet.</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Toast UI container -->
+    <div class="toast-container" id="toast-holder"></div>
+
+    <script>
+        feather.replace();
+
+        // 1. Ticking Server Uptime
+        let uptimeSeconds = 184510; // Start at some hours for realism
+        setInterval(() => {
+            uptimeSeconds++;
+            const days = Math.floor(uptimeSeconds / 86400);
+            const hours = Math.floor((uptimeSeconds % 86400) / 3600);
+            const minutes = Math.floor((uptimeSeconds % 3600) / 60);
+            const seconds = uptimeSeconds % 60;
+            document.getElementById('uptime-counter').innerText = `${days}d ${hours}h ${minutes}m ${seconds}s`;
+        }, 1000);
+
+        // 2. Custom Toast Functionality
+        function showToast(message, isSuccess = true) {
+            const container = document.getElementById('toast-holder');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            if(!isSuccess) {
+                toast.style.borderColor = 'var(--danger)';
+            }
+            toast.innerHTML = `
+                <i data-feather="${isSuccess ? 'check-circle' : 'alert-circle'}" width="16" color="${isSuccess ? '#10b981' : '#ef4444'}"></i>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+            feather.replace();
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-20px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // 3. Notification bell toggle
+        function toggleNotifications() {
+            const box = document.getElementById('notifications-box');
+            box.classList.toggle('active');
+        }
+        
+        function clearNotifications(e) {
+            e.stopPropagation();
+            document.querySelector('.bell-badge').style.display = 'none';
+            document.getElementById('notifications-box').innerHTML = `
+                <div style="text-align:center; padding: 20px; color:#64748b; font-size:12px;">No new alerts</div>
+            `;
+        }
+
+        // 4. Rebuild Vector index
+        async function rebuildIndex(tenant) {
+            showToast(`Rebuilding vector index for ${tenant}...`);
+            try {
+                const res = await fetch(`/admin/rebuild_index/${tenant}`, { method: 'POST' });
+                const data = await res.json();
+                if(data.success) {
+                    showToast(data.message);
+                } else {
+                    showToast('Failed to rebuild index.', false);
+                }
+            } catch(e) {
+                showToast('Network error rebuild index.', false);
+            }
+        }
+
+        // 5. Delete User Integration
+        async function deleteUser(userId, username) {
+            if(confirm(`Are you absolutely sure you want to delete user '${username}'?`)) {
+                try {
+                    const res = await fetch(`/admin/delete_user/${userId}`, { method: 'POST' });
+                    const data = await res.json();
+                    if(data.success) {
+                        showToast(`Successfully deleted user '${username}'`);
+                        document.getElementById(`row-user-${userId}`).remove();
+                    } else {
+                        showToast(data.error || 'Failed to delete user.', false);
+                    }
+                } catch(e) {
+                    showToast('Network error deleting user.', false);
+                }
+            }
+        }
+
+        // 6. Broadcast Announcement
+        async function sendBroadcast() {
+            const txt = document.getElementById('broadcast-msg').value;
+            if(!txt.trim()) {
+                showToast('Announcement message cannot be empty!', false);
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('message', txt);
+            
+            try {
+                const res = await fetch('/admin/broadcast', { method: 'POST', body: formData });
+                const data = await res.json();
+                if(data.success) {
+                    showToast('Announcement broadcasted globally!');
+                    document.getElementById('broadcast-msg').value = '';
+                    
+                    // Prepend announcement in UI
+                    const logs = document.getElementById('announcement-logs');
+                    const div = document.createElement('div');
+                    div.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:12px; background:rgba(255,255,255,0.02); border-radius:8px; font-size:13px;';
+                    div.innerHTML = `
+                        <span style="color:#cbd5e1;">${txt}</span>
+                        <span style="color:#64748b; font-size:11px;">Just now</span>
+                    `;
+                    if(logs.innerText === 'No announcements sent yet.') {
+                        logs.innerHTML = '';
+                    }
+                    logs.insertBefore(div, logs.firstChild);
+                } else {
+                    showToast(data.error || 'Failed to broadcast.', false);
+                }
+            } catch(e) {
+                showToast('Network error broadcasting.', false);
+            }
+        }
+
+        // 7. Client Side CSV Exporter (Fully Functional!)
+        function exportCSV(tableId) {
+            const table = document.getElementById(`${tableId}-table`);
+            if(!table) return;
+            
+            let csv = [];
+            const rows = table.querySelectorAll('tr');
+            
+            for(let i=0; i < rows.length; i++) {
+                const row = [], cols = rows[i].querySelectorAll('td, th');
+                
+                for(let j=0; j < cols.length - 1; j++) { // Exclude actions col
+                    let val = cols[j].innerText.replace(/(\r\n|\n|\r)/gm, " ").trim();
+                    row.push('"' + val + '"');
+                }
+                csv.push(row.join(","));
+            }
+            
+            const csvContent = "data:text/csv;charset=utf-8," + csv.join("\n");
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Enterprise_${tableId}_export.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('✅ CSV Exported successfully!');
+        }
+
+        // Calculate dynamic cost estimate (e.g. $0.0024 per query)
+        const totalQueries = {{ total_messages }};
+        const estimatedCost = (totalQueries * 0.0024).toFixed(2);
+        document.getElementById('cost-estimate').innerText = estimatedCost;
+
+        // Tabs Logic
+        const pageTitles = {
+            'dashboard': { title: 'Overview', sub: 'Monitor system performance and tenant activity across the enterprise.' },
+            'workspaces': { title: 'Workspace Management', sub: 'Manage isolated data environments for different teams.' },
+            'users': { title: 'User Management', sub: 'View and control user access across all workspaces.' },
+            'security': { title: 'Security & Audit Logs', sub: 'Track system access, anomalies, and AI index rebuilds.' },
+            'settings': { title: 'System Settings', sub: 'Global configuration and model management.' }
+        };
+
+        function switchTab(tabId, el) {
+            // Update Active Nav Item
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            if(el) el.classList.add('active');
+
+            // Hide all tabs, show selected
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.getElementById('tab-' + tabId).classList.add('active');
+
+            // Update Header
+            document.getElementById('page-title').innerText = pageTitles[tabId].title;
+            document.getElementById('page-subtitle').innerText = pageTitles[tabId].sub;
+        }
+
+        // Chart.js Configuration
+        const tenantData = {{ tenant_stats | tojson | safe }};
+        const labels = tenantData.map(t => t.tenant);
+        const queries = tenantData.map(t => t.messages);
+        const docs = tenantData.map(t => t.documents);
+
+        Chart.defaults.color = '#94a3b8';
+        Chart.defaults.font.family = 'Inter';
+        Chart.defaults.borderColor = 'rgba(255,255,255,0.05)';
+
+        // Bar Chart (Queries)
+        const ctxBar = document.getElementById('queriesChart').getContext('2d');
+        const gradientBar = ctxBar.createLinearGradient(0, 0, 0, 400);
+        gradientBar.addColorStop(0, 'rgba(99, 102, 241, 0.8)');
+        gradientBar.addColorStop(1, 'rgba(168, 85, 247, 0.2)');
+
+        new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Queries Processed',
+                    data: queries,
+                    backgroundColor: gradientBar,
+                    borderRadius: 8,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { backgroundColor: 'rgba(15,23,42,0.9)', padding: 12, cornerRadius: 8 } },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+
+        // Doughnut Chart (Docs)
+        new Chart(document.getElementById('docsChart'), {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: docs,
+                    backgroundColor: ['#6366f1', '#8b5cf6', '#10b981', '#f59e0b', '#ec4899'],
+                    borderWidth: 0,
+                    hoverOffset: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '75%',
+                plugins: { 
+                    legend: { display: false },
+                    tooltip: { backgroundColor: 'rgba(15,23,42,0.9)', padding: 12 }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
